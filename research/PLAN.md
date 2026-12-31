@@ -62,3 +62,10 @@ and no model may use an arrival that had not happened when the prediction was ma
 - Frozen for the test: full model, feed-only model (primary: this is the publishable one),
   rules.py, claims.py. Success = feed-only beats official on contract accuracy, day-level 95% CI above 0.
 - Frozen model hashes: full cc6ab1f0a8249bb5, feed-only fca1c069dd34602b
+
+## Version 2 (same day, after the final test had been opened)
+- New signals computed only from the feed and timetable (live/features.py), chosen on Sep 17 - Nov 14.
+- Nov 15-30 is no longer a clean test. Used once for v2 (83.7% vs 78.4% official) and to choose the
+  half-strength self-correction (83.9%). Late November is spent; do not select on it again.
+- Rule fixed now: December and the live files decide, scored by live/score.py. The shipped model trains
+  on Sep 17 - Nov 30, so December is unseen.

@@ -17,6 +17,22 @@ freezing: commit 310caa3). Plan and deviations: PLAN.md. Intervals are day-level
 - Validation gains were larger than test: model selection plus Thanksgiving week and
   lighter late-November traffic. Our median error drifted to -12 s: it needs regular retraining.
 
+## Version 2
+Adding what the feed itself shows (each bus's progress over the last 15 minutes, its earlier
+departures today, its position, the bus ahead, current speed on the route) and a larger model:
+
+| | Official | Version 1, feed only | Version 2 |
+|---|---|---|---|
+| Nov 1-14 (model selection) | 77.7% | 82.5% | 83.3%, mean error 194 s to 160 s |
+| Nov 15-30 (not clean: already opened for version 1) | 78.4% | 81.9% | 83.7%, CI of gain 4.5 to 5.9, 16/16 days |
+
+- The new signals together cut mean error by 5.0 s on validation days; every group helped a little.
+- The plain best guess, with no aiming, now also beats the official predictions on the contract
+  measure: 81.2% against 77.7%, and 80.8% against 78.4%.
+- Retraining a week later changed almost nothing (0.15 s).
+- Correcting by our own last hour of errors does nothing on ordinary days, but adds 0.9 points
+  over Thanksgiving weekend (strength chosen on those same days).
+
 ## Where the misses are (train days)
 | Situation | Predictions | Miss rate | Share of misses |
 |---|---|---|---|
