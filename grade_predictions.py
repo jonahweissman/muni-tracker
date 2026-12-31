@@ -88,8 +88,10 @@ def load_observations(db, path: Path) -> None:
         CREATE OR REPLACE TABLE obs AS
         SELECT DISTINCT split_part(trip_id, ':', 2) AS trip_id,
                stop_sequence::BIGINT AS stop_sequence,
-               epoch(strptime(service_date, '%Y%m%d')::TIMESTAMP
-                     AT TIME ZONE 'America/Los_Angeles')::BIGINT
+               -- GTFS times count from noon minus 12 h, not midnight; the two
+               -- differ by an hour on the days the clocks change
+               epoch((strptime(service_date, '%Y%m%d')::TIMESTAMP + INTERVAL 12 HOUR)
+                     AT TIME ZONE 'America/Los_Angeles')::BIGINT - 43200
                  + split_part(observed_arrival_time, ':', 1)::INT * 3600
                  + split_part(observed_arrival_time, ':', 2)::INT * 60
                  + split_part(observed_arrival_time, ':', 3)::INT AS obs_ts
