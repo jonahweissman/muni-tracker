@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Muni arrival predictions vs. the contract</title>
 <style>
-:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.1);--series:#257de0;--track:#cce3fd;--good:#0aac23;--bad:#dc3c3d}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.1);--series:#338ced;--track:#0e3d7e}}
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.1);--series:#257de0;--track:#cce3fd;--good:#0aac23;--bad:#dc3c3d;--land:#fbfaf7;--water:#d5e3ec;--net:#bdbab3}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.1);--series:#338ced;--track:#0e3d7e;--land:#2b2b2a;--water:#121c24;--net:#5c5b58}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
@@ -44,7 +44,7 @@ th[aria-sort=ascending] button::after{content:" ↑"}th[aria-sort=descending] bu
 details{margin-top:14px}summary{cursor:pointer;color:var(--ink2)}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--surface);box-shadow:0 0 0 1px var(--ring),0 4px 16px rgba(0,0,0,.18);border-radius:8px;padding:8px 11px;font-size:13px;white-space:pre-line;display:none}
 #map{position:fixed;z-index:9;pointer-events:none;background:var(--surface);box-shadow:0 0 0 1px var(--ring),0 4px 16px rgba(0,0,0,.18);border-radius:8px;padding:10px 12px;font-size:13px;display:none;width:224px}
-#map svg{margin-top:6px}#map path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+#map svg{margin-top:8px;background:var(--water);border-radius:5px;overflow:hidden}#map path{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .rt{cursor:default;text-decoration:underline dotted var(--axis);text-underline-offset:4px;padding:4px 10px 4px 0}
 .rt:focus-visible{outline:2px solid var(--series)}
 li{max-width:72ch;margin-bottom:6px}ul{padding-left:20px;margin:8px 0 0}
@@ -111,7 +111,7 @@ const routeName=k=>DATA.maps[k].name.toLowerCase().replace(/(^|[\s\-\/(])([a-z])
 const network=Object.values(DATA.maps).map(m=>m.path).join("");
 function showMap(el){
   const k=el.dataset.route,m=$("map"),b=el.getBoundingClientRect();
-  m.innerHTML=`<b>${esc(k)}</b> ${esc(routeName(k))}<svg viewBox="112 13 680 730" aria-hidden="true"><path d="${network}" stroke="var(--axis)" stroke-width="3" opacity=".55"/><path d="${DATA.maps[k].path}" stroke="var(--series)" stroke-width="13"/></svg>`;
+  m.innerHTML=`<b>${esc(k)}</b> ${esc(routeName(k))}<svg viewBox="112 13 680 730" aria-hidden="true"><path d="${DATA.land}" style="fill:var(--land);stroke:var(--land);stroke-width:2"/><path d="${network}" stroke="var(--net)" stroke-width="3" opacity=".7"/><path d="${DATA.maps[k].path}" stroke="var(--series)" stroke-width="13"/></svg>`;
   m.style.display="block";m.style.left=Math.min(b.right+12,innerWidth-m.offsetWidth-8)+"px";
   m.style.top=Math.max(8,Math.min(b.top-40,innerHeight-m.offsetHeight-8))+"px";
 }

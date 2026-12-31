@@ -41,6 +41,7 @@ def main() -> None:
                         cell[i] += int(r[c])
     maps = DOCS / "data" / "routes.json"
     data = {
+        "land": json.loads((HERE / "coastline.json").read_text()),
         "maps": json.loads(maps.read_text()) if maps.exists() else {},
         "posRoute": [[*k, *v] for k, v in sorted(by_route.items())],
         "posHorizon": [[*k, *v] for k, v in sorted(by_horizon.items())],

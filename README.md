@@ -73,6 +73,8 @@ GitHub Actions. The run fails if a month is still ungraded 45 days after it ends
 - `grade_predictions.py`: windows, join, and assumptions (see its docstring)
 - `build_route_maps.py`: route outlines for the hover maps, from SFMTA's GTFS
   (its license requires the notice at the bottom of the page)
+- `build_coastline.py`: wrote `coastline.json`, the hover maps' land outline, from
+  Census boundary files; only needed again if the map frame changes
 - `build_dashboard.py` + `dashboard_template.html`: the page
 
 To run it by hand (a month of snapshots is about 1.5 GB):
