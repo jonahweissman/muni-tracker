@@ -50,3 +50,15 @@ Ladder: official -> constant shift -> shift by horizon x state -> gradient
 boosting. Select on validate; report the final test once, with day-level
 paired intervals. Aggregates (usual running times etc.) come from train days only,
 and no model may use an arrival that had not happened when the prediction was made.
+
+## Log (written before opening the final test)
+- Unit of analysis: a 10% random sample of predictions from every third snapshot.
+- Dropped trip-stops with two archive records for the same trip, date and stop.
+- H3's "departure error" is the error at stop 2; first-stop times often echo the schedule.
+- H1's citywide slowness showed ~nothing. A local version (other buses, same segments,
+  +-20 min) was added afterwards: exploratory.
+- H9, H2, H7b, H1a: no detectable gain. H1b: significant after Holm on MAE, but trivially small.
+- X1 and X2 (last bus's running time, usual running time) were added as exploratory groups.
+- Frozen for the test: full model, feed-only model (primary: this is the publishable one),
+  rules.py, claims.py. Success = feed-only beats official on contract accuracy, day-level 95% CI above 0.
+- Frozen model hashes: full cc6ab1f0a8249bb5, feed-only fca1c069dd34602b
