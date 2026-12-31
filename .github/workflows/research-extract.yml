@@ -1,0 +1,40 @@
+name: research-extract
+# Lives on the `analysis` branch only. Packs months into parquet artifacts.
+on:
+  push:
+    branches: [analysis]
+    paths: [research/extract.py, .github/workflows/research-extract.yml]
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        month: ["2026-09", "2026-10", "2026-11"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/snapshots/
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run fetch_historic.py ${{ matrix.month }}
+        env:
+          TRANSIT_511_TOKEN: ${{ secrets.TRANSIT_511_TOKEN }}
+      - run: |
+          set -euo pipefail
+          { echo '/*'; echo '!/snapshots/'; uv run research/extract.py plan ${{ matrix.month }}; } > /tmp/patterns
+          wc -l /tmp/patterns
+          git sparse-checkout set --no-cone --stdin < /tmp/patterns
+          uv run research/extract.py pack ${{ matrix.month }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-${{ matrix.month }}
+          path: out
+          retention-days: 14
+          compression-level: 0
