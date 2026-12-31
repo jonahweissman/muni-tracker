@@ -1,0 +1,74 @@
+# Where Muni prediction error comes from (Sep 17 - Nov 30, 2026)
+
+Train Sep 17 - Oct 31, validate Nov 1-14, final test Nov 15-30 (opened once, after
+freezing: commit 310caa3). Plan and deviations: PLAN.md. Intervals are day-level 95%.
+
+## Result: a better predictor from public data
+| | Official | Ours, live feed only | Ours, plus other buses' live arrivals |
+|---|---|---|---|
+| Contract accuracy, final test | 78.3% | **81.9%** (+3.5, CI 2.7 to 4.4, 15/16 days) | 82.7% (+4.4, CI 3.8 to 5.0, 16/16) |
+| Contract accuracy, validation | 77.5% | 82.5% | 82.7% |
+| Mean absolute error, final test | 186 s | 170 s | 166 s |
+
+- Fixes 7.9% of predictions, breaks 4.3%. Improves 62 of 66 routes. Still short of 90%.
+- Some of the gain is aiming at the contract's lopsided window. A constant shift aimed the
+  same way gets 78.9%, so most of it is not. But our plain best guess (median), with no
+  aiming, scores 78.1% on the contract, no better than official, with 9% lower mean error.
+- Validation gains were larger than test: model selection plus Thanksgiving week and
+  lighter late-November traffic. Our median error drifted to -12 s: it needs regular retraining.
+
+## Where the misses are (train days)
+| Situation | Predictions | Miss rate | Share of misses |
+|---|---|---|---|
+| Not started, under 3 min to turn around | 7.5% | 50% | 16% |
+| Not started, otherwise, left > 2 min later than predicted | 8.7% | 45% | 17% |
+| Not started, left > 1 min early | 1.6% | 35% | 2% |
+| Not started, left about when predicted | 43.1% | 14% | 27% |
+| Already en route | 39.2% | 22% | 37% |
+
+68% of misses are buses later than predicted.
+
+## Hypotheses (validation days; seconds of mean error removed when that information is added; official 197 s, baseline 191 s)
+| Hypothesis | Gain | Holm p | Verdict |
+|---|---|---|---|
+| H3 actual terminal departure (oracle) | 40.3 | <.001 | Largest by far |
+| X2 usual running times (exploratory) | 10.2 | <.001 | Yes |
+| H7a route / hour bias | 10.1 | <.001 | Yes |
+| H4/5 schedule relationship | 9.9 | <.001 | Yes: too close to the schedule before departure |
+| H10 bunching | 5.3 | <.001 | Modest |
+| H6 place | 4.1 | <.001 | Modest; stable (split-half r = .81) but cells differ by only ~2 points |
+| X1 last bus's running time (exploratory) | 3.2 | <.001 | Modest |
+| H8 incoming bus late | 3.1 | <.001 | Small on average, severe when turnaround is tight |
+| H7c run (driver proxy) | 1.4 | <.001 | Real but small. Runs are consistent in departure lateness (split-half r = .50) |
+| H1b traffic, last 30 min | 1.1 | .04 | Negligible |
+| H1a citywide traffic, actual (oracle) | 0.4 | .80 | None detected |
+| H7b vehicle | 0.0 | .99 | None detected |
+| H9 stale GPS | -0.1 | .62 | None: 99% of reports are <= 15 s old |
+| H2 weather | -0.3 | .99 | None detected; only 139 rainy hours in Sep-Nov, so weakly tested |
+
+Local traffic (exploratory, after the citywide null): other buses on the same segments within
+20 min explain ~9% of running-time error variance. 86% of en-route error variance is shared by
+all stops of the same trip; only ~6% is shared by different routes at the same moment.
+
+## Key facts, recomputed on the final test
+| | Train | Validation | Final test |
+|---|---|---|---|
+| Predictions for trips not started | 61% | 61% | 62% |
+| ...whose departure is exactly the timetable's | 84% | 86% | 87% |
+| Accuracy, bus still on previous trip | 77% | 78% | 79% |
+| ...if its departure had been known | 86% | 86% | 86% |
+| Accuracy with < 3 min turnaround | 50% | 52% | 53% |
+| Trips slower than predicted, weekdays 2-4 pm | +12% | +10% | +8% |
+| ...weekdays 7-8 pm | +12% | +10% | +8% |
+| ...weekdays 4-6 pm | +9% | +10% | +4% (CI includes 0) |
+| ...weekdays 10 am - 1 pm | +4% | +4% | +3% |
+
+Simple rules on the final test (accuracy after aiming): constant shift 78.9%; running times by
+route and hour 79.9%; plus realistic departures 80.1%.
+
+## Caveats
+- Observed arrivals come from the same vehicle tracking as the predictions.
+- "Departure known" assumes the rest of the trip would have gone the same way.
+- No driver IDs exist publicly; a run is a proxy and changes hands.
+- One autumn, no real rainy season. December is a clean prospective test once 511 publishes it.
+- Exploration scripts are kept as run; paths are absolute to data/research.
