@@ -37,6 +37,9 @@ jobs:
       # the month being graded.
       - uses: actions/checkout@v4
         with:
+          # A queued run would otherwise start from the commit it was queued at
+          # and conflict with grades pushed by the run before it.
+          ref: main
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
