@@ -66,11 +66,13 @@ observed, bucketed by horizon (predicted − poll_ts).
 `.github/workflows/dashboard.yml` runs daily. When 511 publishes a new month's
 `-so` archive, it grades that month's snapshots against the accuracy
 requirements in the SFMTA-Cubic contract (Appendix F, Table F-1), commits
-counts to `docs/data/grades-<month>.csv`, rebuilds `docs/index.html`, and
+counts to `docs/data/grades-<month>.csv` and `positions-<month>.csv`, rebuilds `docs/index.html`, and
 deploys `docs/` to GitHub Pages. One-time setup: Settings > Pages > Source:
 GitHub Actions. The run fails if a month is still ungraded 45 days after it ends.
 
 - `grade_predictions.py`: windows, join, and assumptions (see its docstring)
+- `build_route_maps.py`: route outlines for the hover maps, from SFMTA's GTFS
+  (its license requires the notice at the bottom of the page)
 - `build_dashboard.py` + `dashboard_template.html`: the page
 
 To run it by hand (a month of snapshots is about 1.5 GB):

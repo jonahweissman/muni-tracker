@@ -39,8 +39,14 @@ th[aria-sort=ascending] button::after{content:" ↑"}th[aria-sort=descending] bu
 .m{position:relative;display:inline-block;width:120px;height:8px;background:var(--track);border-radius:0 4px 4px 0;vertical-align:middle;margin-right:10px}
 .m b{position:absolute;inset:0 auto 0 0;background:var(--series);border-radius:0 4px 4px 0}
 .m u{position:absolute;left:90%;top:-3px;bottom:-3px;border-left:1.5px dashed var(--ink2)}
+.heat td:not(:first-child),.heat th:not(:first-child){text-align:center;padding:6px 4px}
+.heat td:not(:first-child){border:2px solid var(--surface);border-radius:6px}
 details{margin-top:14px}summary{cursor:pointer;color:var(--ink2)}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--surface);box-shadow:0 0 0 1px var(--ring),0 4px 16px rgba(0,0,0,.18);border-radius:8px;padding:8px 11px;font-size:13px;white-space:pre-line;display:none}
+#map{position:fixed;z-index:9;pointer-events:none;background:var(--surface);box-shadow:0 0 0 1px var(--ring),0 4px 16px rgba(0,0,0,.18);border-radius:8px;padding:10px 12px;font-size:13px;display:none;width:224px}
+#map svg{margin-top:6px}#map path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.rt{cursor:default;text-decoration:underline dotted var(--axis);text-underline-offset:4px;padding:4px 10px 4px 0}
+.rt:focus-visible{outline:2px solid var(--series)}
 li{max-width:72ch;margin-bottom:6px}ul{padding-left:20px;margin:8px 0 0}
 a{color:var(--series)}
 @media(max-width:720px){.top{grid-template-columns:1fr}.hero{font-size:52px}}
@@ -58,7 +64,10 @@ a{color:var(--series)}
 <section class="card"><h2>Accuracy by day</h2><p class="sub">Share of each day’s predictions that were accurate</p><div id="daily"></div>
 <details><summary>Show daily table</summary><div class="scroll"><table id="dayTable"></table></div></details></section>
 <section class="card"><h2>Accuracy by how far ahead the prediction was</h2><p class="sub">The contract allows a wider margin for longer predictions. The 90% requirement applies to all predictions together.</p><div class="scroll"><table id="horizons"></table></div></section>
-<section class="card"><h2>Accuracy by route</h2><p class="sub">The contract sets no per-route requirement; the 90% mark is for comparison. Select a heading to sort.</p><div class="scroll"><table id="routes"></table></div></section>
+<section class="card" id="posCard"><h2>Accuracy by where the stop is on the route</h2><p class="sub">Each trip is split into tenths by number of stops, from where the bus starts to where it finishes</p>
+<div style="margin-bottom:8px"><label for="posRoute">Route</label> <select id="posRoute"></select></div><div id="position"></div>
+<h3 style="font-size:15px;margin:22px 0 2px">Split by how far ahead the prediction was, all routes</h3><p class="sub">Percent accurate. Darker means less accurate. Read across a row to compare parts of the route for similar predictions.</p><div class="scroll"><table id="heat" class="heat"></table></div></section>
+<section class="card"><h2>Accuracy by route</h2><p class="sub">The contract sets no per-route requirement; the 90% mark is for comparison. Point to a route to see where it runs, or select a heading to sort.</p><div class="scroll"><table id="routes"></table></div></section>
 <section class="card"><h2>How this is scored</h2>
 <ul>
 <li>Requirements come from Appendix F, Table F-1 of SFMTA Contract 2019-01: general prediction accuracy (1.3) and overestimated predictions (1.6). <a href="https://sfgov.legistar.com/View.ashx?M=F&ID=8754223&GUID=6B83BEA8-4A3A-4704-A39F-F71CA43AFB8D">Read the public draft of the contract</a>.</li>
@@ -68,10 +77,12 @@ a{color:var(--series)}
 <li>Predictions are assumed to be shown as whole minutes, rounded down. Rounding differently would change the score, mostly for short predictions.</li>
 <li>Arrival times come from the same vehicle tracking that feeds the predictions, so errors in the tracking itself don’t show up here.</li>
 <li>Terminal departure accuracy (1.4) isn’t scored because the archive’s first-stop times are unreliable. The ghost bus rate (1.5) isn’t scored because a bus that never came can’t be told apart from a missing record.</li>
+<li>Position on the route leaves out each trip’s first stop, for the same reason. Shorter trips are split by their own number of stops.</li>
 <li>Recording was patchy before September 17, 2026. The daily table lists how many of the 288 possible snapshots were captured each day.</li>
-</ul></section>
+</ul>
+<details><summary>Route map data notice</summary><p class="lab" style="margin-top:8px">Reproduced with permission granted by the City and County of San Francisco. The information has been provided by means of a nonexclusive, limited, and revocable license granted by the City and County of San Francisco.</p><p class="lab">The City and County of San Francisco does not guarantee the accuracy, adequacy, completeness or usefulness of any information. The City and County of San Francisco provides this information "as is," without warranty of any kind, express or implied, including but not limited to warranties of merchantability or fitness for a particular purpose, and assumes no responsibility for anyone's use of the information.</p></details></section>
 </main>
-<div id="tip" role="status"></div>
+<div id="tip" role="status"></div><div id="map" role="tooltip"></div>
 <script>
 const DATA=__DATA__, TARGET=90, OVER_MAX=1.75;
 const WINDOWS={"00-05":["Arriving to 5 min","1:00 early to 2:00 late"],"06-10":["6 to 10 min","1:30 early to 2:30 late"],"11-15":["11 to 15 min","2:00 early to 3:00 late"],"16-20":["16 to 20 min","2:00 early to 4:00 late"],"21-30":["21 to 30 min","2:00 early to 5:00 late"],"31-45":["31 to 45 min","2:00 early to 6:00 late"],"46-60":["46 to 60 min","3:00 early to 7:00 late"]};
@@ -96,13 +107,26 @@ const six=months.slice(-6);
 if(months.length>1)$("period").add(new Option(months.length>=6?"Latest six months":`All ${months.length} months scored`,"six"));
 [...months].reverse().forEach(m=>$("period").add(new Option(monthName(m),m)));
 
+const routeName=k=>DATA.maps[k].name.toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+const network=Object.values(DATA.maps).map(m=>m.path).join("");
+function showMap(el){
+  const k=el.dataset.route,m=$("map"),b=el.getBoundingClientRect();
+  m.innerHTML=`<b>${esc(k)}</b> ${esc(routeName(k))}<svg viewBox="112 13 680 730" aria-hidden="true"><path d="${network}" stroke="var(--axis)" stroke-width="3" opacity=".55"/><path d="${DATA.maps[k].path}" stroke="var(--series)" stroke-width="13"/></svg>`;
+  m.style.display="block";m.style.left=Math.min(b.right+12,innerWidth-m.offsetWidth-8)+"px";
+  m.style.top=Math.max(8,Math.min(b.top-40,innerHeight-m.offsetHeight-8))+"px";
+}
+const hideMap=()=>$("map").style.display="none";
+["pointerover","focusin"].forEach(t=>$("routes").addEventListener(t,e=>{const el=e.target.closest(".rt");el?showMap(el):hideMap()}));
+["pointerleave","focusout"].forEach(t=>$("routes").addEventListener(t,hideMap));
+addEventListener("scroll",hideMap,{passive:true});addEventListener("keydown",e=>{if(e.key==="Escape")hideMap()});
+
 let sort={k:"rate",dir:1}, cur=[];
 function drawRoutes(){
   const cols=[["key","Route"],["rate","Accurate"],["early","Too early"],["late","Too late"],["matched","Predictions scored"]];
   const val=(r,k)=>k==="key"?r.key:k==="rate"?rate(r):k==="matched"?r.matched:r[k]/(r.matched||1);
   const rows=group(cur,"route").filter(r=>r.matched).sort((a,b)=>sort.dir*(sort.k==="key"?a.key.localeCompare(b.key,"en",{numeric:true}):val(a,sort.k)-val(b,sort.k)));
   $("routes").innerHTML="<thead><tr>"+cols.map(([k,l])=>`<th ${sort.k===k?`aria-sort="${sort.dir>0?"ascending":"descending"}"`:""}><button data-k="${k}">${l}</button></th>`).join("")+"</tr></thead><tbody>"+
-    rows.map(r=>`<tr><td>${esc(r.key)}</td><td>${meter(r)}</td><td>${pct(r.early,r.matched)}</td><td>${pct(r.late,r.matched)}</td><td>${num(r.matched)}</td></tr>`).join("")+"</tbody>";
+    rows.map(r=>`<tr><td>${DATA.maps[r.key]?`<span class="rt" tabindex="0" data-route="${esc(r.key)}" aria-label="${esc(r.key)}, ${esc(routeName(r.key))}">${esc(r.key)}</span>`:esc(r.key)}</td><td>${meter(r)}</td><td>${pct(r.early,r.matched)}</td><td>${pct(r.late,r.matched)}</td><td>${num(r.matched)}</td></tr>`).join("")+"</tbody>";
 }
 $("routes").addEventListener("click",e=>{const k=e.target.dataset.k;if(!k)return;sort={k,dir:sort.k===k?-sort.dir:1};drawRoutes();$("routes").querySelector(`[data-k=${k}]`).focus()});
 
@@ -129,6 +153,41 @@ function drawDaily(ds){
   svg.onpointerleave=()=>{g.setAttribute("visibility","hidden");$("tip").style.display="none"};
 }
 
+const PK=["matched","accurate","early","late"],psum=rows=>rows.reduce((t,r)=>{PK.forEach((k,i)=>t[k]+=r[i+3]);return t},{matched:0,accurate:0,early:0,late:0});
+const tenthName=i=>i===0?"First tenth":i===9?"Last tenth":`${i*10}–${i*10+10}%`;
+let posMonths=[];
+function drawPosition(){
+  const el=$("position"),route=$("posRoute").value,W=Math.max(300,el.clientWidth),H=240,L=40,R=8,T=20,B=26;
+  const rows=DATA.posRoute.filter(r=>posMonths.includes(r[0])&&(route===""||r[1]===route));
+  const bins=[...Array(10).keys()].map(i=>psum(rows.filter(r=>r[2]===i)));
+  const slot=(W-L-R)/10,bw=Math.min(24,slot-2),y=v=>T+(100-v)/100*(H-T-B);
+  let s="";
+  for(let v=0;v<=100;v+=25)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v?"grid":"axis"})"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}%</text>`;
+  bins.forEach((b,i)=>{if(!b.matched)return;const x=L+slot*(i+.5)-bw/2,t=y(rate(b)),h=y(0)-t,r=Math.min(4,h);
+    s+=`<path d="M${x} ${y(0)}V${t+r}q0 ${-r} ${r} ${-r}H${x+bw-r}q${r} 0 ${r} ${r}V${y(0)}Z" fill="var(--series)"/><text x="${x+bw/2}" y="${h>22?t+16:t-6}" text-anchor="middle" style="font-weight:600;fill:${h>22?"#fff":"var(--ink)"}">${Math.round(rate(b))}</text>`});
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(TARGET)}" y2="${y(TARGET)}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W-R}" y="${y(TARGET)-6}" text-anchor="end">Required overall: 90%</text>`;
+  s+=`<text x="${L}" y="${H-6}">Start of route</text><text x="${L+(W-L-R)/2}" y="${H-6}" text-anchor="middle">Middle</text><text x="${W-R}" y="${H-6}" text-anchor="end">End of route</text>`;
+  bins.forEach((b,i)=>s+=`<rect data-i="${i}" x="${L+slot*i}" y="${T}" width="${slot}" height="${H-T-B}" fill="transparent"/>`);
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Percent accurate in each tenth of the route, start to end: ${bins.map(b=>pct(b.accurate,b.matched)).join(", ")}">${s}</svg>`;
+  el.firstChild.onpointermove=e=>{const i=e.target.dataset?.i,tip=$("tip");if(i===undefined||!bins[i].matched){tip.style.display="none";return}const b=bins[i];
+    tip.textContent=`${tenthName(+i)} of the route\n${pct(b.accurate,b.matched)} accurate\n${pct(b.early,b.matched)} too early, ${pct(b.late,b.matched)} too late\n${num(b.matched)} predictions`;
+    tip.style.display="block";tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=e.clientY+14+"px"};
+  el.firstChild.onpointerleave=()=>$("tip").style.display="none";
+}
+function drawHeat(){
+  const rows=DATA.posHorizon.filter(r=>posMonths.includes(r[0]));
+  $("heat").innerHTML="<thead><tr><th>Prediction</th>"+[...Array(10).keys()].map(i=>`<th>${i===0?"Start":i===9?"End":i*10+"%"}</th>`).join("")+"</tr></thead><tbody>"+Object.keys(WINDOWS).sort().map(h=>`<tr><td>${WINDOWS[h][0]}</td>`+[...Array(10).keys()].map(i=>{const b=psum(rows.filter(r=>r[1]===h&&r[2]===i));if(!b.matched)return"<td>–</td>";
+    const shade=Math.max(4,Math.min(55,(100-rate(b))*1.3));
+    return`<td style="background:color-mix(in srgb,var(--series) ${shade}%,var(--surface))">${Math.round(rate(b))}</td>`}).join("")+"</tr>").join("")+"</tbody>";
+}
+function drawPos(ms){
+  posMonths=ms;const names=[...new Set(DATA.posRoute.filter(r=>ms.includes(r[0])).map(r=>r[1]))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
+  $("posCard").hidden=!names.length;if(!names.length)return;
+  const keep=$("posRoute").value;$("posRoute").replaceChildren(new Option("All routes",""),...names.map(n=>new Option(n,n)));$("posRoute").value=names.includes(keep)?keep:"";
+  drawPosition();drawHeat();
+}
+$("posRoute").onchange=drawPosition;
+
 let ds=[];
 function draw(){
   const p=$("period").value,ms=p==="six"?six:[p];
@@ -148,9 +207,9 @@ function draw(){
   $("dayTable").innerHTML="<thead><tr><th>Day</th><th>Accurate</th><th>Too early</th><th>Too late</th><th>Predictions scored</th><th>Snapshots</th></tr></thead><tbody>"+ds.map(d=>`<tr><td>${dayName(d.day)}</td><td>${pct(d.accurate,d.matched)}</td><td>${pct(d.early,d.matched)}</td><td>${pct(d.late,d.matched)}</td><td>${num(d.matched)}</td><td>${d.snaps}</td></tr>`).join("")+"</tbody>";
   const hs=group(cur,"horizon").sort((x,y)=>x.key<y.key?-1:1);
   $("horizons").innerHTML="<thead><tr><th>Prediction</th><th>Accurate</th><th>Too early</th><th>Too late</th><th>Allowed window</th></tr></thead><tbody>"+hs.map(r=>`<tr><td>${WINDOWS[r.key][0]}</td><td>${meter(r)}</td><td>${pct(r.early,r.matched)}</td><td>${pct(r.late,r.matched)}</td><td>${WINDOWS[r.key][1]}</td></tr>`).join("")+"</tbody>";
-  drawRoutes();
+  drawRoutes();drawPos(ms);
 }
-$("period").onchange=draw;addEventListener("resize",()=>drawDaily(ds));draw();
+$("period").onchange=draw;addEventListener("resize",()=>{drawDaily(ds);if(!$("posCard").hidden)drawPosition()});draw();
 </script>
 </body>
 </html>

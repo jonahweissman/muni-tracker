@@ -58,12 +58,13 @@ jobs:
           month=$FIRST_MONTH
           while [[ "$month" < "$this_month" ]]; do
             next=$(date -d "$month-01 +1 month" +%Y-%m)
-            if [ ! -f "docs/data/grades-$month.csv" ]; then
+            if [ ! -f "docs/data/grades-$month.csv" ] || [ ! -f "docs/data/positions-$month.csv" ]; then
               if uv run fetch_historic.py "$month"; then
                 # The last Pacific evening of a month is in the next UTC day.
                 git sparse-checkout set --no-cone '/*' '!/snapshots/' \
                   "/snapshots/$month-*/*[0-9]Z.csv.gz" "/snapshots/$next-01/*[0-9]Z.csv.gz"
                 uv run grade_predictions.py "$month"
+                uv run build_route_maps.py || echo "::warning::kept the previous route maps"
                 uv run build_dashboard.py
                 rm -rf "data/historic/SF-$month-so"
                 git sparse-checkout set --no-cone '/*' '!/snapshots/'
