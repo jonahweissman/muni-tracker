@@ -129,3 +129,11 @@ Reports, per route:
 - The 511 feed is fed by the same prediction engine (Swiftly) that powers
   the NextMuni signs at stops, so "prediction accuracy" here is a fair
   proxy for the signs.
+
+## Our own arrival predictions (experiment)
+
+`.github/workflows/live-predictions.yml` reads each half-hour snapshot and commits our own
+predictions, before the buses arrive, to the
+[`predictions`](https://github.com/jonahweissman/muni-tracker/tree/predictions) branch, which
+explains the format, method and scoring. The research behind them is in `research/` on the
+[`analysis`](https://github.com/jonahweissman/muni-tracker/blob/analysis/research/FINDINGS.md) branch.

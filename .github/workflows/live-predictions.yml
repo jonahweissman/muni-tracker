@@ -1,0 +1,56 @@
+name: live-predictions
+
+# Publishes our own arrival predictions to the `predictions` branch every 30
+# minutes, before the buses arrive, so they can be scored later and nobody can
+# say they were adjusted. Only reads what snapshot.yml recorded: it makes no 511
+# requests and never writes to main. Code and model live on `predictions`.
+#
+# Like snapshot.yml, each run queues its successor; the cron is a safety net.
+# To stop it: disable this workflow in the Actions tab.
+on:
+  schedule:
+    - cron: "24 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: live-predictions
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Queue successor run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run live-predictions.yml --ref main -R "$GITHUB_REPOSITORY" || echo "::warning::could not queue successor"
+      - uses: actions/checkout@v4
+        with:
+          ref: predictions
+          path: ours
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/predictions/
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /README.md
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: pip install --quiet -r ours/live/requirements.txt
+      - name: Predict every 30 minutes
+        run: |
+          git -C ours config user.name "predictions-bot"
+          git -C ours config user.email "actions@users.noreply.github.com"
+          bash ours/live/run.sh main ours 340
