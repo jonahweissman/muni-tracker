@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muni arrival predictions vs. the contract</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.1);--series:#257de0;--track:#cce3fd;--good:#0aac23;--bad:#dc3c3d}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.1);--series:#338ced;--track:#0e3d7e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:26px;line-height:1.25;margin:0 0 6px;text-wrap:balance}
+h2{font-size:17px;margin:0 0 2px}
+p{margin:0 0 10px;max-width:72ch}
+.sub{color:var(--ink2);margin-bottom:16px}
+.card{background:var(--surface);box-shadow:0 0 0 1px var(--ring);border-radius:10px;padding:20px;margin-top:16px}
+.bar{display:flex;gap:10px;align-items:center;margin:22px 0 0}
+select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:5px 8px}
+.top{display:grid;grid-template-columns:minmax(260px,1.2fr) 2fr;gap:16px}
+.hero{font-size:64px;font-weight:650;line-height:1.05;letter-spacing:-.02em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;align-content:center}
+.lab{color:var(--ink2);font-size:13px}
+.val{font-size:26px;font-weight:600;line-height:1.3}
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.status i{font-style:normal;color:#fff;width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px}
+.met i{background:var(--good)}.miss i{background:var(--bad)}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums}
+svg text.v{fill:var(--ink);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th{font-size:13px;font-weight:500;color:var(--ink2)}
+th button{all:unset;cursor:pointer}th button:hover{color:var(--ink)}
+th button:focus-visible{outline:2px solid var(--series);outline-offset:2px}
+th[aria-sort=ascending] button::after{content:" ↑"}th[aria-sort=descending] button::after{content:" ↓"}
+.m{position:relative;display:inline-block;width:120px;height:8px;background:var(--track);border-radius:0 4px 4px 0;vertical-align:middle;margin-right:10px}
+.m b{position:absolute;inset:0 auto 0 0;background:var(--series);border-radius:0 4px 4px 0}
+.m u{position:absolute;left:90%;top:-3px;bottom:-3px;border-left:1.5px dashed var(--ink2)}
+details{margin-top:14px}summary{cursor:pointer;color:var(--ink2)}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--surface);box-shadow:0 0 0 1px var(--ring),0 4px 16px rgba(0,0,0,.18);border-radius:8px;padding:8px 11px;font-size:13px;white-space:pre-line;display:none}
+li{max-width:72ch;margin-bottom:6px}ul{padding-left:20px;margin:8px 0 0}
+a{color:var(--series)}
+@media(max-width:720px){.top{grid-template-columns:1fr}.hero{font-size:52px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Do Muni’s arrival predictions meet the contract?</h1>
+<p class="sub">SFMTA’s contract with Cubic requires 90% of arrival predictions to be accurate. This page scores them, using predictions recorded every five minutes and the arrival times later archived by 511.org. It is an independent project, not an SFMTA or Cubic report.</p>
+<div class="bar"><label for="period">Period</label><select id="period"></select></div>
+<div class="top">
+  <section class="card"><div class="lab">Predictions that were accurate</div><div class="hero" id="hero"></div><div id="verdict"></div><p class="lab" id="range" style="margin:10px 0 0"></p></section>
+  <section class="card tiles" id="tiles"></section>
+</div>
+<section class="card"><h2>Accuracy by day</h2><p class="sub">Share of each day’s predictions that were accurate</p><div id="daily"></div>
+<details><summary>Show daily table</summary><div class="scroll"><table id="dayTable"></table></div></details></section>
+<section class="card"><h2>Accuracy by how far ahead the prediction was</h2><p class="sub">The contract allows a wider margin for longer predictions. The 90% requirement applies to all predictions together.</p><div class="scroll"><table id="horizons"></table></div></section>
+<section class="card"><h2>Accuracy by route</h2><p class="sub">The contract sets no per-route requirement; the 90% mark is for comparison. Select a heading to sort.</p><div class="scroll"><table id="routes"></table></div></section>
+<section class="card"><h2>How this is scored</h2>
+<ul>
+<li>Requirements come from Appendix F, Table F-1 of SFMTA Contract 2019-01: general prediction accuracy (1.3) and overestimated predictions (1.6). <a href="https://sfgov.legistar.com/View.ashx?M=F&ID=8754223&GUID=6B83BEA8-4A3A-4704-A39F-F71CA43AFB8D">Read the public draft of the contract</a>.</li>
+<li>The contract is judged over six-month reporting periods whose start date isn’t public. “Latest six months” here means the latest six months scored, so it may not line up with an official period.</li>
+<li>The contract excludes unplanned service changes, switchbacks and missing vehicle locations. This data doesn’t identify the first two, so they are included and may lower the score.</li>
+<li>Predictions with no recorded arrival are left out of the score. Some are buses that never came; others are gaps in the archive.</li>
+<li>Predictions are assumed to be shown as whole minutes, rounded down. Rounding differently would change the score, mostly for short predictions.</li>
+<li>Arrival times come from the same vehicle tracking that feeds the predictions, so errors in the tracking itself don’t show up here.</li>
+<li>Terminal departure accuracy (1.4) isn’t scored because the archive’s first-stop times are unreliable. The ghost bus rate (1.5) isn’t scored because a bus that never came can’t be told apart from a missing record.</li>
+<li>Recording was patchy before September 17, 2026. The daily table lists how many of the 288 possible snapshots were captured each day.</li>
+</ul></section>
+</main>
+<div id="tip" role="status"></div>
+<script>
+const DATA=__DATA__, TARGET=90, OVER_MAX=1.75;
+const WINDOWS={"00-05":["Arriving to 5 min","1:00 early to 2:00 late"],"06-10":["6 to 10 min","1:30 early to 2:30 late"],"11-15":["11 to 15 min","2:00 early to 3:00 late"],"16-20":["16 to 20 min","2:00 early to 4:00 late"],"21-30":["21 to 30 min","2:00 early to 5:00 late"],"31-45":["31 to 45 min","2:00 early to 6:00 late"],"46-60":["46 to 60 min","3:00 early to 7:00 late"]};
+const $=id=>document.getElementById(id);
+const pct=(a,b,d=1)=>b?(100*a/b).toFixed(d)+"%":"–", num=n=>n.toLocaleString("en-US");
+const compact=n=>Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:1}).format(n);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KEYS=["predictions","matched","accurate","early","late","over"];
+const obj=v=>Object.fromEntries(KEYS.map((k,i)=>[k,v[i]]));
+const sum=rows=>rows.reduce((t,r)=>{KEYS.forEach(k=>t[k]+=r[k]);return t},obj([0,0,0,0,0,0]));
+const days=DATA.days.map(([day,snaps,...v])=>({day,snaps,...obj(v)}));
+const cells=DATA.cells.map(([month,route,horizon,...v])=>({month,route,horizon,...obj(v)}));
+const months=[...new Set(days.map(d=>d.day.slice(0,7)))];
+const fmt=(s,o)=>new Date(s+"T12:00:00Z").toLocaleDateString("en-US",{timeZone:"UTC",...o});
+const monthName=m=>fmt(m+"-01",{month:"long",year:"numeric"}), dayName=d=>fmt(d,{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+const status=ok=>`<span class="status ${ok?"met":"miss"}"><i>${ok?"✓":"✕"}</i>${ok?"Meets":"Misses"} requirement</span>`;
+const group=(rows,k)=>{const g={};rows.forEach(r=>(g[r[k]]??=[]).push(r));return Object.entries(g).map(([key,v])=>({key,...sum(v)}))};
+const rate=r=>r.matched?100*r.accurate/r.matched:0;
+const meter=r=>`<span class="m"><b style="width:${rate(r)}%"></b><u></u></span>${pct(r.accurate,r.matched)}`;
+
+const six=months.slice(-6);
+if(months.length>1)$("period").add(new Option(months.length>=6?"Latest six months":`All ${months.length} months scored`,"six"));
+[...months].reverse().forEach(m=>$("period").add(new Option(monthName(m),m)));
+
+let sort={k:"rate",dir:1}, cur=[];
+function drawRoutes(){
+  const cols=[["key","Route"],["rate","Accurate"],["early","Too early"],["late","Too late"],["matched","Predictions scored"]];
+  const val=(r,k)=>k==="key"?r.key:k==="rate"?rate(r):k==="matched"?r.matched:r[k]/(r.matched||1);
+  const rows=group(cur,"route").filter(r=>r.matched).sort((a,b)=>sort.dir*(sort.k==="key"?a.key.localeCompare(b.key,"en",{numeric:true}):val(a,sort.k)-val(b,sort.k)));
+  $("routes").innerHTML="<thead><tr>"+cols.map(([k,l])=>`<th ${sort.k===k?`aria-sort="${sort.dir>0?"ascending":"descending"}"`:""}><button data-k="${k}">${l}</button></th>`).join("")+"</tr></thead><tbody>"+
+    rows.map(r=>`<tr><td>${esc(r.key)}</td><td>${meter(r)}</td><td>${pct(r.early,r.matched)}</td><td>${pct(r.late,r.matched)}</td><td>${num(r.matched)}</td></tr>`).join("")+"</tbody>";
+}
+$("routes").addEventListener("click",e=>{const k=e.target.dataset.k;if(!k)return;sort={k,dir:sort.k===k?-sort.dir:1};drawRoutes();$("routes").querySelector(`[data-k=${k}]`).focus()});
+
+function drawDaily(ds){
+  const el=$("daily"),W=Math.max(300,el.clientWidth),H=250,L=40,R=8,T=20,B=26;
+  const lo=Math.min(60,Math.floor(Math.min(...ds.map(rate))/10)*10);
+  const t=ds.map(d=>Date.parse(d.day)),t0=t[0],t1=t.at(-1)===t0?t0+1:t.at(-1);
+  const x=v=>L+(v-t0)/(t1-t0)*(W-L-R),y=v=>T+(100-v)/(100-lo)*(H-T-B);
+  let s="";
+  for(let v=lo;v<=100;v+=10)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v===lo?"axis":"grid"})"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}%</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(TARGET)}" y2="${y(TARGET)}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W-R}" y="${y(TARGET)-6}" text-anchor="end">Required: 90%</text>`;
+  // break the line where days are missing instead of drawing across the gap
+  let path="",prev=null;ds.forEach((d,i)=>{path+=(prev!==null&&t[i]-prev<=864e5*1.5?"L":"M")+x(t[i])+" "+y(rate(d));prev=t[i]});
+  s+=`<path d="${path}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const n=Math.min(ds.length,Math.max(2,Math.floor(W/130)));let last=-1;
+  for(let i=0;i<n;i++){const j=n===1?0:Math.round(i*(ds.length-1)/(n-1));if(j===last)continue;last=j;s+=`<text x="${x(t[j])}" y="${H-6}" text-anchor="${j===0?"start":j===ds.length-1?"end":"middle"}">${fmt(ds[j].day,{month:"short",day:"numeric"})}</text>`}
+  s+=`<g id="cross" visibility="hidden"><line y1="${T}" y2="${H-B}" stroke="var(--axis)"/><circle r="5" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/></g>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Daily share of accurate predictions against the 90% requirement; values are in the daily table">${s}</svg>`;
+  const svg=el.firstChild,g=svg.querySelector("#cross");
+  svg.onpointermove=e=>{const px=e.clientX-svg.getBoundingClientRect().left;let j=0;t.forEach((v,i)=>{if(Math.abs(x(v)-px)<Math.abs(x(t[j])-px))j=i});const d=ds[j];
+    g.setAttribute("visibility","visible");g.firstChild.setAttribute("x1",x(t[j]));g.firstChild.setAttribute("x2",x(t[j]));g.lastChild.setAttribute("cx",x(t[j]));g.lastChild.setAttribute("cy",y(rate(d)));
+    const tip=$("tip");tip.textContent=`${dayName(d.day)}\n${pct(d.accurate,d.matched)} accurate (90% required)\n${pct(d.early,d.matched)} too early, ${pct(d.late,d.matched)} too late\n${d.snaps} of 288 snapshots`;
+    tip.style.display="block";tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=e.clientY+14+"px"};
+  svg.onpointerleave=()=>{g.setAttribute("visibility","hidden");$("tip").style.display="none"};
+}
+
+let ds=[];
+function draw(){
+  const p=$("period").value,ms=p==="six"?six:[p];
+  ds=days.filter(d=>ms.includes(d.day.slice(0,7))&&d.matched);cur=cells.filter(c=>ms.includes(c.month));
+  const a=sum(ds),acc=100*a.accurate/a.matched,over=100*a.over/a.matched,hit=ds.filter(d=>rate(d)>=TARGET).length;
+  $("hero").textContent=pct(a.accurate,a.matched);
+  $("verdict").innerHTML=status(acc>=TARGET)+'<div class="lab">90% required</div>';
+  $("range").textContent=(ms.length>1?`${monthName(ms[0])} to ${monthName(ms.at(-1))}`:monthName(ms[0]))+(p==="six"?"":". The contract is judged over six months, not one.");
+  $("tiles").innerHTML=[
+    ["Days at 90% or better",`${hit} of ${ds.length}`,""],
+    ["Arrived too early",pct(a.early,a.matched),"Before the allowed window"],
+    ["Arrived too late",pct(a.late,a.matched),"After the allowed window"],
+    ["Overestimated predictions",pct(a.over,a.matched,2),status(over<=OVER_MAX)+"<br>At most 1.75% allowed. The bus came far earlier than predicted."],
+    ["Predictions scored",compact(a.matched),`${pct(a.predictions-a.matched,a.predictions)} more had no recorded arrival`],
+  ].map(([l,v,n])=>`<div><div class="lab">${l}</div><div class="val">${v}</div><div class="lab">${n}</div></div>`).join("");
+  drawDaily(ds);
+  $("dayTable").innerHTML="<thead><tr><th>Day</th><th>Accurate</th><th>Too early</th><th>Too late</th><th>Predictions scored</th><th>Snapshots</th></tr></thead><tbody>"+ds.map(d=>`<tr><td>${dayName(d.day)}</td><td>${pct(d.accurate,d.matched)}</td><td>${pct(d.early,d.matched)}</td><td>${pct(d.late,d.matched)}</td><td>${num(d.matched)}</td><td>${d.snaps}</td></tr>`).join("")+"</tbody>";
+  const hs=group(cur,"horizon").sort((x,y)=>x.key<y.key?-1:1);
+  $("horizons").innerHTML="<thead><tr><th>Prediction</th><th>Accurate</th><th>Too early</th><th>Too late</th><th>Allowed window</th></tr></thead><tbody>"+hs.map(r=>`<tr><td>${WINDOWS[r.key][0]}</td><td>${meter(r)}</td><td>${pct(r.early,r.matched)}</td><td>${pct(r.late,r.matched)}</td><td>${WINDOWS[r.key][1]}</td></tr>`).join("")+"</tbody>";
+  drawRoutes();
+}
+$("period").onchange=draw;addEventListener("resize",()=>drawDaily(ds));draw();
+</script>
+</body>
+</html>

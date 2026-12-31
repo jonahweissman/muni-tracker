@@ -61,6 +61,26 @@ trip_ids look like `SF:12053393_M11:20260630`; live feed uses the bare numeric
 prefix, and archive route_ids carry an `SF:` prefix). Error = predicted −
 observed, bucketed by horizon (predicted − poll_ts).
 
+## SLA dashboard (automatic)
+
+`.github/workflows/dashboard.yml` runs daily. When 511 publishes a new month's
+`-so` archive, it grades that month's snapshots against the accuracy
+requirements in the SFMTA-Cubic contract (Appendix F, Table F-1), commits
+counts to `docs/data/grades-<month>.csv`, rebuilds `docs/index.html`, and
+deploys `docs/` to GitHub Pages. One-time setup: Settings > Pages > Source:
+GitHub Actions. The run fails if a month is still ungraded 45 days after it ends.
+
+- `grade_predictions.py`: windows, join, and assumptions (see its docstring)
+- `build_dashboard.py` + `dashboard_template.html`: the page
+
+To run it by hand (a month of snapshots is about 1.5 GB):
+
+```sh
+uv run fetch_historic.py 2026-11
+uv run grade_predictions.py 2026-11
+uv run build_dashboard.py && open docs/index.html
+```
+
 ## Path B-alt: local live collector (unused)
 
 ```sh

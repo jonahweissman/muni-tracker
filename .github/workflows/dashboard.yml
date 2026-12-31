@@ -1,0 +1,118 @@
+name: sla-dashboard
+
+# Once 511 publishes a month's observed arrivals, grade that month's prediction
+# snapshots against the contract SLA, commit the counts and page under docs/, and
+# deploy docs/ to GitHub Pages. Runs daily because the publication date varies;
+# with nothing new to grade it exits after one small request per missing month.
+#
+# One-time setup: Settings > Pages > Source: GitHub Actions.
+on:
+  schedule:
+    - cron: "37 15 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sla-dashboard
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+env:
+  FIRST_MONTH: "2026-08"
+  # Fail loudly if a month still can't be graded this long after it ended.
+  OVERDUE_DAYS: "45"
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      overdue: ${{ steps.grade.outputs.overdue }}
+      deploy: ${{ steps.grade.outputs.changed == 'true' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      # The repo holds many GB of snapshots, so fetch file contents only for
+      # the month being graded.
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/snapshots/
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Grade newly published months
+        id: grade
+        env:
+          TRANSIT_511_TOKEN: ${{ secrets.TRANSIT_511_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "dashboard-bot"
+          git config user.email "actions@users.noreply.github.com"
+          overdue=0
+          this_month=$(TZ=America/Los_Angeles date +%Y-%m)
+          month=$FIRST_MONTH
+          while [[ "$month" < "$this_month" ]]; do
+            next=$(date -d "$month-01 +1 month" +%Y-%m)
+            if [ ! -f "docs/data/grades-$month.csv" ]; then
+              if uv run fetch_historic.py "$month"; then
+                # The last Pacific evening of a month is in the next UTC day.
+                git sparse-checkout set --no-cone '/*' '!/snapshots/' \
+                  "/snapshots/$month-*/*[0-9]Z.csv.gz" "/snapshots/$next-01/*[0-9]Z.csv.gz"
+                uv run grade_predictions.py "$month"
+                uv run build_dashboard.py
+                rm -rf "data/historic/SF-$month-so"
+                git sparse-checkout set --no-cone '/*' '!/snapshots/'
+                git add docs
+                git commit -q -m "SLA grades for $month"
+                pushed=0
+                for attempt in 1 2 3 4 5; do
+                  git pull --rebase -q origin main || git rebase --abort || true
+                  if git push -q origin HEAD:main; then pushed=1; break; fi
+                  sleep 10
+                done
+                [ "$pushed" = 1 ] || { echo "::error::could not push grades for $month"; exit 1; }
+                echo "changed=true" >> "$GITHUB_OUTPUT"
+              else
+                rm -rf "data/historic/SF-$month-so"
+                age=$(( ( $(date +%s) - $(date -d "$next-01" +%s) ) / 86400 ))
+                echo "::warning::$month archive not available yet ($age days after month end)"
+                if [ "$age" -gt "$OVERDUE_DAYS" ]; then overdue=1; fi
+              fi
+            fi
+            month=$next
+          done
+          echo "overdue=$overdue" >> "$GITHUB_OUTPUT"
+
+      # Rebuild so a manual run also picks up template changes.
+      - name: Build page
+        if: steps.grade.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: uv run build_dashboard.py
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.grade.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          path: docs
+
+  deploy:
+    needs: grade
+    if: needs.grade.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Separate job so an overdue month turns the run red without blocking the deploy.
+  overdue:
+    needs: [grade, deploy]
+    if: always() && needs.grade.outputs.overdue == '1'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::error::a month is overdue for grading; see the grade job" && exit 1
