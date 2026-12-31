@@ -58,10 +58,11 @@ def ts(col):  # GTFS time -> epoch, counted from noon minus 12 h
 
 head = (so / "stop_observations.txt").open().readline().strip()
 print("archive columns:", head)
-extra = [c for c in head.replace("\ufeff", "").split(",") if c in ("vehicle_id", "schedule_relationship", "direction_id")]
 db.execute(f"""COPY (
     SELECT split_part(trip_id, ':', 2) AS trip_id, service_date, route_id[4:] AS route_id,
-           stop_sequence::SMALLINT AS seq, stop_id, {', '.join(extra)}{',' if extra else ''}
+           stop_sequence::SMALLINT AS seq, to_stop_id AS stop_id, vehicle_id, direction_id,
+           schedule_relationship, try_cast(uncertainty AS INT) AS uncertainty,
+           try_cast(dwell_time_secs AS INT) AS dwell_s,
            {ts('scheduled_arrival_time')} AS sched_arr, {ts('scheduled_departure_time')} AS sched_dep,
            {ts('observed_arrival_time')} AS obs_arr, {ts('observed_departure_time')} AS obs_dep
     FROM read_csv('{so}/stop_observations.txt', header=true, all_varchar=true)
