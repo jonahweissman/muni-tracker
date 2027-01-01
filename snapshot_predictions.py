@@ -101,13 +101,16 @@ def main() -> None:
                 v.stop_id or "",
                 v.current_stop_sequence if v.HasField("current_stop_sequence") else "",
                 v.current_status, v.timestamp or "",
+                # Crowding level, GTFS-realtime OccupancyStatus: 0 empty,
+                # 1 many seats, 2 few seats, 3 standing room, ... Blank if absent.
+                v.occupancy_status if v.HasField("occupancy_status") else "",
             ])
         vout = out_dir / (utc.strftime("%H%M%S") + "Z-vp.csv.gz")
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(["poll_ts", "trip_id", "start_date", "route_id", "vehicle_id",
                     "lat", "lon", "stop_id", "current_stop_sequence",
-                    "current_status", "vehicle_ts"])
+                    "current_status", "vehicle_ts", "occupancy_status"])
         w.writerows(vrows)
         with gzip.open(vout, "wt", newline="") as f:
             f.write(buf.getvalue())
