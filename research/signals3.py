@@ -2,7 +2,7 @@
 import os, sys, time
 import duckdb
 from concurrent.futures import ProcessPoolExecutor
-D = "/Users/jonah/code/muni-tracker/data/research/"; OUT = D + "sig3/"
+D = "/Users/jonah/code/muni-tracker/data/research/"; STALL = os.environ.get("STALL") == "1"; OUT = D + ("sig3b/" if STALL else "sig3/")
 def dist(a, b): return f"sqrt(pow(({a}.lat-{b}.lat)*111000,2)+pow(({a}.lon-{b}.lon)*88000,2))"
 def day(d):
     out = f"{OUT}{d}.parquet"
@@ -36,6 +36,13 @@ def day(d):
       WHERE w.tr1=w.trip_id AND w.poll_ts-w.t1<=420 AND w.s1>=2 AND w.s>=w.s1""")
     # pool 15 min of one bus's hops, so a stalled bus counts and single-stop rounding does not dominate
     q("""CREATE TEMP TABLE h3 AS SELECT veh, trip_id, poll_ts, s, first_value(s1) OVER w AS a, sum(dt) OVER w AS dt, sum(du) OVER w AS du FROM hop WINDOW w AS (PARTITION BY veh, trip_id ORDER BY poll_ts RANGE BETWEEN 660 PRECEDING AND CURRENT ROW)""")
+    if STALL:  # R1: hold-ups of other buses on the stretch ahead, last 40 min
+        q("CREATE TEMP TABLE sl AS SELECT h.poll_ts, h.veh, c.route, c.dir, c.pstop, c.stop_id, h.dt-h.du AS ex FROM h3 h JOIN cu c ON c.trip_id=h.trip_id AND c.seq>h.a AND c.seq<=greatest(h.s,h.a+1) WHERE h.dt-h.du>=150")
+        q("""COPY (WITH pth AS (SELECT t.poll_ts, t.trip_id, t.veh, t.d, c.seq, c.route, c.dir, c.pstop, c.stop_id FROM tv t JOIN cu c ON c.trip_id=t.trip_id AND c.seq>t.ns),
+          x AS (SELECT p.poll_ts, p.trip_id, p.veh, p.d, p.seq, max(z.ex) AS ex, count(DISTINCT z.veh) AS n, max(z.poll_ts) AS lt FROM pth p JOIN sl z ON z.pstop=p.pstop AND z.stop_id=p.stop_id AND z.route=p.route AND z.dir=p.dir AND z.veh<>p.veh AND z.poll_ts<=p.poll_ts AND z.poll_ts>p.poll_ts-2400 GROUP BY ALL),
+          y AS (SELECT p.poll_ts, p.trip_id, p.veh, p.d, p.seq, max(x.ex) OVER w AS st_max, max(x.n) OVER w AS st_n, p.poll_ts-max(x.lt) OVER w AS st_ago FROM pth p LEFT JOIN x USING (poll_ts,trip_id,veh,d,seq) WINDOW w AS (PARTITION BY p.poll_ts,p.trip_id,p.veh,p.d ORDER BY p.seq))
+          SELECT f.poll_ts, f.trip_id, f.veh, f.d, f.seq, coalesce(st_max,0)::FLOAT AS st_max, coalesce(st_n,0)::FLOAT AS st_n, st_ago::FLOAT AS st_ago FROM f LEFT JOIN y USING (poll_ts,trip_id,veh,d,seq)) TO '%s' (COMPRESSION zstd)""" % out)
+        a, b = q(f"select count(*), count(distinct (poll_ts,trip_id,veh,d,seq)) from '{out}'").fetchone(); assert a == b == q("select count(*) from f").fetchone()[0]; return d, a, round(time.time() - t0, 1)
     q("""CREATE TEMP TABLE sp AS SELECT h.poll_ts, h.veh, c.route, c.dir, c.pstop, c.stop_id, least(greatest(h.dt/greatest(h.du,60),.3),4) AS ratio FROM h3 h JOIN cu c ON c.trip_id=h.trip_id AND c.seq>h.a AND c.seq<=greatest(h.s,h.a+1) WHERE h.dt>=500""")
     q("CREATE TEMP TABLE op AS SELECT DISTINCT poll_ts FROM f")
     for n, k in (("lr", "route, dir, pstop, stop_id"), ("la", "pstop, stop_id")):

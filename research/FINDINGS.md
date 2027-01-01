@@ -134,3 +134,15 @@ Moving buses, predictions 4+ stops out, late misses of version 2 (Nov 1-14, 28,9
 - En route: 0.8% of stop-to-stop hops stall 2+ min, holding 21% of delay. 10% of stop pairs hold 57% of stall time.
 - After a bus stalls 2+ min, the next bus there within 40 min stalls about 15% of the time, against 4-5% expected for that place and time on other days. Only 16% of stalls follow another.
 - Not covered: trips that have not started, which are most of the remaining misses.
+
+### Trips that had not started (exploratory; where_delay_6 and _7)
+Version 2, Nov 1-14, stops 10+. GPS positions are 5 minutes apart, so terminal times are approximate. "Late" means 3+ min behind the timetable at stop 6.
+- Late misses: bus reached the terminal late 18%; was there but left late 27%; left about on time but late by stop 6 11%; on time at stop 6, lost it later 31%; ahead at stop 6 5%; no GPS at the terminal 9%.
+- Leftover error, within route and direction: 50% moves with lateness at stop 6, 36% with travel time after it (the rest is overlap and unassigned).
+- Of buses seen at the terminal a minute or more before their time (Oct 1 - Nov 14), 12% still run 3+ min late at stop 6. The late rate of a scheduled trip repeats: correlation 0.83 between odd and even days. After a 5+ min late previous departure by the same bus: 46%, against 7-9% when that one was under 2 min late. Cable car terminals lead the list.
+- Version 2 already sees the bus's last departure and the route's last departure; it did not see the scheduled trip's own history.
+
+### Correcting last-stop arrivals with GPS (where_delay_8)
+Arrival moved to the first GPS fix within 100 m when that was 2+ min before the logged time (17% of last-stop rows; conservative, since fixes are 5 min apart).
+- Last stop: Cubic 62.3 -> 70.2% in the window, version 2 70.7 -> 72.2%. Most of version 2's lead at last stops came from learning the logging quirk, not from predicting buses better.
+- All stops: Cubic 77.8 -> 78.1%, version 2 83.5 -> 83.6%. The overall lead goes from 5.7 to 5.5 points.
