@@ -17,6 +17,7 @@ sample count.
 import csv
 import gzip
 import io
+import json
 import os
 import sys
 import time
@@ -24,6 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
+from google.protobuf.json_format import MessageToDict
 from google.transit import gtfs_realtime_pb2
 
 HERE = Path(__file__).parent
@@ -104,19 +106,44 @@ def main() -> None:
                 # Crowding level, GTFS-realtime OccupancyStatus: 0 empty,
                 # 1 many seats, 2 few seats, 3 standing room, ... Blank if absent.
                 v.occupancy_status if v.HasField("occupancy_status") else "",
+                # Meters per second, and compass degrees the vehicle faces.
+                round(v.position.speed, 2) if v.position.HasField("speed") else "",
+                round(v.position.bearing) if v.position.HasField("bearing") else "",
             ])
         vout = out_dir / (utc.strftime("%H%M%S") + "Z-vp.csv.gz")
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(["poll_ts", "trip_id", "start_date", "route_id", "vehicle_id",
                     "lat", "lon", "stop_id", "current_stop_sequence",
-                    "current_status", "vehicle_ts", "occupancy_status"])
+                    "current_status", "vehicle_ts", "occupancy_status",
+                    "speed", "bearing"])
         w.writerows(vrows)
         with gzip.open(vout, "wt", newline="") as f:
             f.write(buf.getvalue())
         print(f"{vout}: {len(vrows)} vehicle positions")
     except Exception as e:  # predictions are the primary record; never fail on VP
         print(f"vehicle positions skipped: {e}", file=sys.stderr)
+
+    # Service alerts (moved or closed stops, delays), every 15 minutes: they
+    # change slowly, and 511 limits requests per hour. Saved as JSON so nothing
+    # that reads the CSV snapshots picks them up.
+    if utc.minute % 15 >= 5:
+        return
+    try:
+        r = requests.get(
+            f"https://api.511.org/transit/servicealerts?api_key={token}&agency=SF",
+            timeout=60,
+        )
+        r.raise_for_status()
+        feed = gtfs_realtime_pb2.FeedMessage()
+        feed.ParseFromString(r.content)
+        alerts = MessageToDict(feed, preserving_proto_field_name=True)
+        aout = out_dir / (utc.strftime("%H%M%S") + "Z-alerts.json.gz")
+        with gzip.open(aout, "wt") as f:
+            json.dump({"poll_ts": now, **alerts}, f, separators=(",", ":"))
+        print(f"{aout}: {len(feed.entity)} service alerts")
+    except Exception as e:  # same rule as vehicle positions
+        print(f"service alerts skipped: {type(e).__name__}", file=sys.stderr)
 
 
 if __name__ == "__main__":
