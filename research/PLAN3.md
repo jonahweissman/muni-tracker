@@ -30,3 +30,11 @@ Placebos, which must fail: P1 pure noise columns. P2 S1's columns shuffled betwe
 
 Known flaw: the usual-travel-time table uses Sep 15 - Oct 31, so it overlaps the screening days. It is the same for
 every model compared there, and does not overlap the confirmation days.
+
+# Second batch (written Dec 31, after the first screen and the delay tracing, before testing these)
+The ideas came from looking at Sep 17 - Nov 14, which includes the screening days, so passing here is weaker evidence.
+- R1 stall ahead: from 5-minute positions, the largest and number of 2.5+ minute hold-ups other buses had in the last 40 minutes on the stretch this bus must still cover, and minutes since.
+- R2 departure habit: how late this scheduled trip usually is at stop 6, and how often 3+ minutes late, from other training days.
+- RP placebo: R1 shuffled between buses in the same snapshot.
+Same screen and pass mark, added to version 2 + H1 + M1. Holm across all 20 tests so far. These do NOT enter the Nov 1-14
+confirmation, which was frozen before them. Only December can confirm them.
