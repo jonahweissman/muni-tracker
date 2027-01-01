@@ -153,3 +153,6 @@ Arrival moved to the first GPS fix within 100 m when that was 2+ min before the 
 - Nothing: R1 stall ahead 0.00, S5 spacing -0.01, S6 terminal crowd -0.01. Worse: M5 recency -0.20, M2 relative error -0.54. Placebos: -0.03, -0.12, -0.12.
 - R1 flagged a hold-up ahead on more than half of predictions, so it may be too loose a definition; it was not retuned.
 - H1 + M1 + M3 + M4 together: 161.15 -> 157.58 s (official 191.9). R2 is not in the frozen Nov 1-14 confirmation.
+
+### Crowding is in the feed (checked Dec 31, 2026, 6:05 pm, one snapshot; research/check_crowding.py)
+511's vehicle positions carry `occupancy_status` for 626 of 628 vehicles; no percentages. Of the 474 on a trip: empty 223, many seats 167, few seats 66, standing room 18. The recorder has not been saving it, so past months have none unless 511's archive includes it (unchecked).
