@@ -146,3 +146,10 @@ Version 2, Nov 1-14, stops 10+. GPS positions are 5 minutes apart, so terminal t
 Arrival moved to the first GPS fix within 100 m when that was 2+ min before the logged time (17% of last-stop rows; conservative, since fixes are 5 min apart).
 - Last stop: Cubic 62.3 -> 70.2% in the window, version 2 70.7 -> 72.2%. Most of version 2's lead at last stops came from learning the logging quirk, not from predicting buses better.
 - All stops: Cubic 77.8 -> 78.1%, version 2 83.5 -> 83.6%. The overall lead goes from 5.7 to 5.5 points.
+
+### Round 3 screens: 20 tests, 3 of them placebos (train Sep 17 - Oct 17, check Oct 18-31; Holm across all 20)
+- Passed: H1 scheduled trip's habits +1.73 s, M1 separate models +0.92, R2 departure habit +0.74 (on top of H1 and M1; not-started trips +1.18), M4 three seeds +0.55, M3 twice the rows +0.54. All 14/14 days.
+- Under the 0.5 s bar: S1 movement +0.37, S4 and S3 live travel times +0.34 and +0.22, H4 half-hour +0.32, S2 terminal arrival +0.28, H3 terminal habits +0.27, H2 stop habits +0.07.
+- Nothing: R1 stall ahead 0.00, S5 spacing -0.01, S6 terminal crowd -0.01. Worse: M5 recency -0.20, M2 relative error -0.54. Placebos: -0.03, -0.12, -0.12.
+- R1 flagged a hold-up ahead on more than half of predictions, so it may be too loose a definition; it was not retuned.
+- H1 + M1 + M3 + M4 together: 161.15 -> 157.58 s (official 191.9). R2 is not in the frozen Nov 1-14 confirmation.
