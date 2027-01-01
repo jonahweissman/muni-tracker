@@ -33,6 +33,25 @@ departures today, its position, the bus ahead, current speed on the route) and a
 - Correcting by our own last hour of errors does nothing on ordinary days, but adds 0.9 points
   over Thanksgiving weekend (strength chosen on those same days).
 
+## How Cubic's predictions appear to be made (added Dec 31, story.py)
+Inferred from the public feed; Cubic has not published its method.
+- **Departure:** the later of the timetable and the incoming bus's predicted arrival + 120 s. Matches
+  99.99% of 1.24M predictions (within 5 s) for buses still on an earlier trip.
+- **Travel time:** a nearly fixed table per trip. Day-to-day SD 2% predicted, 12% actual. Not the
+  timetable itself: only 9% of values are within 10 s of it.
+- **Moving buses:** position updates, but the same table follows. Buses 5+ min late then take 13%
+  longer than predicted, others 5%.
+- Rebuilt from these rules for Nov 15-30 with tables from before then: 81% within a minute of Cubic's
+  number (69% of predictions could be rebuilt). The rules themselves were found using all the data.
+
+## Correction: departures and travel time matter about equally
+511's "observed" times at the first stops are partly Cubic's own rule written back. Late buses
+"depart" almost exactly 120 s after arriving far too often, and about 20% of stop-2 arrivals sit in a
+spike at the predicted time. The spike fades over the next few stops. So anything here that measures the
+actual departure at stop 2 (H3, "departure known") understates departure error and overstates travel error.
+Judged at stop 6 instead, for trips not started and stops 14+: accuracy 73% as is, 87% if the time at
+stop 6 were known, 88% if travel after it were known. (Stop 2: 78% and 92%.)
+
 ## Where the misses are (train days)
 | Situation | Predictions | Miss rate | Share of misses |
 |---|---|---|---|
