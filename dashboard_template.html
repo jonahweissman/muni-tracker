@@ -97,7 +97,7 @@ nav{display:flex;flex-wrap:wrap;gap:6px 20px}
 <div class="key"><span><i style="background:var(--series)"></i>Cubic</span><span><i style="background:var(--ours)"></i>Our model</span><span>Dashed line: 90%</span></div>
 <div class="scroll"><table id="sit"></table></div>
 <p class="lab" style="margin-top:8px">November 15–30. Turnaround is the time between the bus’s predicted arrival at the terminal and its next timetabled departure. The 0.2% of predictions with no known turnaround are left out.</p>
-<h3>Trips run longest past their predictions in mid-afternoon and around 7 pm</h3><p class="sub">Extra travel time compared with Cubic’s prediction, for buses already moving on weekdays, by the hour the prediction was made</p><div id="hours"></div><details><summary>Show hourly table</summary><div class="scroll"><table id="hourTable"></table></div></details></section>
+<h3>Cubic underestimates travel time most in mid-afternoon and around 7 pm</h3><p class="sub">How much longer trips took than predicted, by the hour the prediction was made. Buses already moving, November weekdays.</p><div class="key"><span><i style="background:var(--series)"></i>Cubic</span><span><i style="background:var(--ours)"></i>Our model</span></div><div id="hours"></div><p id="hourNote" style="margin-top:10px"></p><details><summary>Show hourly table</summary><div class="scroll"><table id="hourTable"></table></div></details></section>
 <section class="card" id="better"><h2>What would make them better</h2>
 <p class="sub">Share of the same predictions that meet the contract’s accuracy rule, November 15–30. The dashed line marks the required 90%.</p>
 <div class="scroll"><table id="ladder"></table></div>
@@ -279,19 +279,19 @@ function draw(){
 }
 const S=DATA.story;
 function drawHours(){
-  const el=$("hours"),W=Math.max(300,el.clientWidth),H=220,L=40,R=8,T=20,B=26,hs=S.hours,top=15,slot=(W-L-R)/hs.length,bw=Math.min(24,slot-2),y=v=>T+(top-v)/top*(H-T-B);
-  const name=h=>`${h%12||12} ${h<12?"am":"pm"}`;let s="";
+  const el=$("hours"),W=Math.max(300,el.clientWidth),H=230,L=40,R=12,T=20,B=26,hs=S.hours,top=15,lo=-3,slot=(W-L-R)/hs.length,x=i=>L+slot*(i+.5),y=v=>T+(top-v)/(top-lo)*(H-T-B);
+  const name=h=>`${h%12||12} ${h<12?"am":"pm"}`,sg=v=>(v>0?"+":v<0?"−":"")+Math.abs(v)+"%";let s="";
   for(let v=0;v<=top;v+=5)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v?"grid":"axis"})"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v?"+":""}${v}%</text>`;
-  const big=[...hs].sort((a,b)=>b[1]-a[1]).slice(0,2);
-  hs.forEach((d,i)=>{const[h,v]=d,x=L+slot*(i+.5)-bw/2,t=y(v),r=Math.min(4,y(0)-t,bw/2);
-    s+=`<path d="M${x} ${y(0)}V${t+r}q0 ${-r} ${r} ${-r}H${x+bw-r}q${r} 0 ${r} ${r}V${y(0)}Z" fill="var(--series)"/>`;
-    if(big.includes(d))s+=`<text class="v" x="${x+bw/2}" y="${t-6}" text-anchor="middle">+${Math.round(v)}%</text>`;
-    if(h%3===0)s+=`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle">${name(h)}</text>`;
-    s+=`<rect data-i="${i}" x="${L+slot*i}" y="${T}" width="${slot}" height="${H-T-B}" fill="transparent"/>`});
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Extra travel time by hour: ${hs.map(([h,v])=>`${name(h)} ${v}%`).join(", ")}">${s}</svg>`;
-  el.firstChild.onpointermove=e=>{const i=e.target.dataset?.i,tip=$("tip");if(i===undefined){tip.style.display="none";return}const[h,v]=hs[i];
-    tip.textContent=`${name(h)} to ${name(h+1)}\nTrips took ${v}% longer than predicted`;tip.style.display="block";tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=e.clientY+14+"px"};
-  el.firstChild.onpointerleave=()=>$("tip").style.display="none";
+  hs.forEach(([h],i)=>{if(h%3===0)s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${name(h)}</text>`});
+  s+=`<line id="hx" y1="${T}" y2="${H-B}" stroke="var(--axis)" visibility="hidden"/>`;
+  [[1,"series"],[2,"ours"]].forEach(([k,c])=>{s+=`<path d="M${hs.map((d,i)=>x(i)+" "+y(d[k])).join("L")}" fill="none" stroke="var(--${c})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`+hs.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d[k])}" r="4" fill="var(--${c})" stroke="var(--surface)" stroke-width="2"/>`).join("")});
+  [15,19].forEach(h=>{const i=hs.findIndex(d=>d[0]===h);s+=`<text class="v" x="${x(i)}" y="${y(hs[i][1])-10}" text-anchor="middle">${sg(Math.round(hs[i][1]))}</text>`});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Extra travel time by hour, Cubic then our model: ${hs.map(d=>`${name(d[0])} ${sg(d[1])}, ${sg(d[2])}`).join("; ")}">${s}</svg>`;
+  const svg=el.firstChild,hx=svg.querySelector("#hx"),tip=$("tip");
+  svg.onpointermove=e=>{const i=Math.max(0,Math.min(hs.length-1,Math.floor((e.clientX-svg.getBoundingClientRect().left-L)/slot))),d=hs[i];
+    hx.setAttribute("visibility","visible");hx.setAttribute("x1",x(i));hx.setAttribute("x2",x(i));
+    tip.textContent=`${name(d[0])} to ${name(d[0]+1)}\nTrip length compared with prediction\nCubic: ${sg(d[1])}\nOur model: ${sg(d[2])}`;tip.style.display="block";tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=e.clientY+14+"px"};
+  svg.onpointerleave=()=>{hx.setAttribute("visibility","hidden");tip.style.display="none"};
 }
 function drawStory(){
   const r=Math.round,f=v=>v.toFixed(1)+"%";
@@ -315,7 +315,9 @@ function drawStory(){
   $("sit").innerHTML=`<thead><tr><th>Where the bus is</th><th>Cubic accurate</th><th>Ours accurate</th><th class="db"><span style="display:flex;justify-content:space-between"><span>40%</span><span>100%</span></span></th><th>Share of predictions</th><th>Share of Cubic’s misses</th></tr></thead><tbody>`+rows.map(([k,l])=>{const d=S.situations[k];
     return`<tr><td>${l}</td><td>${r(d.cubic)}%</td><td>${r(d.ours)}%</td><td class="db"><svg height="20" aria-hidden="true"><line x1="0" x2="100%" y1="10" y2="10" stroke="var(--grid)"/><line x1="${x(90)}%" x2="${x(90)}%" y1="1" y2="19" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="${x(d.cubic)}%" x2="${x(d.ours)}%" y1="10" y2="10" stroke="var(--axis)" stroke-width="2"/><circle cx="${x(d.cubic)}%" cy="10" r="5" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/><circle cx="${x(d.ours)}%" cy="10" r="5" fill="var(--ours)" stroke="var(--surface)" stroke-width="2"/></svg></td><td>${r(d.pred)}%</td><td>${r(d.miss)}%</td></tr>`}).join("")+"</tbody>";
   drawHours();
-  $("hourTable").innerHTML="<thead><tr><th>Hour</th><th>Extra travel time</th></tr></thead><tbody>"+S.hours.map(([h,v])=>`<tr><td>${h%12||12} ${h<12?"am":"pm"}</td><td>+${v}%</td></tr>`).join("")+"</tbody>";
+  const sg=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1)+"%",pm3=S.hours.find(d=>d[0]===15);
+  $("hourTable").innerHTML="<thead><tr><th>Hour</th><th>Cubic</th><th>Our model</th></tr></thead><tbody>"+S.hours.map(([h,c,o])=>`<tr><td>${h%12||12} ${h<12?"am":"pm"}</td><td>${sg(c)}</td><td>${sg(o)}</td></tr>`).join("")+"</tbody>";
+  $("hourNote").textContent=`Our model mostly removes this pattern because it learns how long trips take at each hour. Individual buses still vary: at 3 pm its predictions are off by ${pm3[4]} seconds on average, against Cubic’s ${pm3[3]}.`;
   const l=S.ladder,bar=v=>`<span class="m"><b style="width:${v}%"></b><u></u></span>${f(v)}`;
   $("ladder").innerHTML="<thead><tr><th>Method</th><th>Accurate</th><th>Misses per 100</th></tr></thead><tbody>"+[["Timetable only, no live tracking",l.timetable,""],["Cubic today",l.cubic,""],["Cubic with travel times refreshed by route and hour",l.run,""],["Our model, using live conditions",l.ours,"o"]].map(([n,v,c])=>`<tr class="${c}"><td>${n}</td><td>${bar(v)}</td><td>${r(100-v)}</td></tr>`).join("")+"</tbody>";
   const g=S.gain;
