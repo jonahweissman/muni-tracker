@@ -44,6 +44,16 @@ Inferred from the public feed; Cubic has not published its method.
 - Rebuilt from these rules for Nov 15-30 with tables from before then: 81% within a minute of Cubic's
   number (69% of predictions could be rebuilt). The rules themselves were found using all the data.
 
+## Context: other cities, the floor and the ceiling (peers.py)
+- MBTA (Boston) and WMATA (Washington) use the same windows: 0-3 min -60/+60 s, 3-6 -90/+120, 6-12
+  -150/+210, 12-30 -240/+360. On it, Sep 18 - Nov 5: Muni 89.1% (stops 7+: 89.6%), Boston 85.4%.
+  Washington 89.8% in FY2025, 88.0% in Jul-Dec 2025. Arrival records differ, so this is not a ranking.
+- Our lead there depends on binning. Nov 15-30: 92.6% vs 90.1% binned by predicted time, but 92.1% vs
+  91.7% binned by actual arrival. On the Transit/Swiftly ETA Accuracy Benchmark our plain median loses
+  (79.6% vs 82.1%); aimed at that benchmark it gets 89.4%.
+- Floor: the timetable alone scores 62.2% on the contract's rule; Cubic 78.4%, ours 83.7%.
+- The contract's windows, not its 60-minute horizon, make it hard: Cubic gets 78.8% even under 30 minutes.
+
 ## Correction: departures and travel time matter about equally
 511's "observed" times at the first stops are partly Cubic's own rule written back. Late buses
 "depart" almost exactly 120 s after arriving far too often, and about 20% of stop-2 arrivals sit in a
