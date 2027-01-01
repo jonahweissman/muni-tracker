@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Muni arrival predictions vs. the contract</title>
 <style>
-:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.1);--series:#257de0;--track:#cce3fd;--good:#0aac23;--bad:#dc3c3d;--land:#fbfaf7;--water:#d5e3ec;--net:#bdbab3}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.1);--series:#338ced;--track:#0e3d7e;--land:#2b2b2a;--water:#121c24;--net:#5c5b58}}
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.1);--series:#257de0;--track:#cce3fd;--good:#0aac23;--bad:#dc3c3d;--land:#fbfaf7;--water:#d5e3ec;--net:#bdbab3;--ours:#f47230}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.1);--series:#338ced;--track:#0e3d7e;--land:#2b2b2a;--water:#121c24;--net:#5c5b58;--ours:#e76624}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
@@ -49,13 +49,20 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--ink2)}
 .rt:focus-visible{outline:2px solid var(--series)}
 li{max-width:72ch;margin-bottom:6px}ul{padding-left:20px;margin:8px 0 0}
 a{color:var(--series)}
-@media(max-width:720px){.top{grid-template-columns:1fr}.hero{font-size:52px}}
+.part{margin:44px 0 0}.part h2{font-size:22px;line-height:1.3;margin-bottom:6px;text-wrap:balance}
+h3{font-size:15px;margin:24px 0 2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;margin:16px 0 20px}.steps p{margin:4px 0 0}
+.key{display:flex;gap:18px;flex-wrap:wrap;color:var(--ink2);font-size:13px;margin:10px 0 4px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#sit td:first-child{white-space:normal;min-width:190px;width:30%}#sit .db{width:200px;min-width:180px;padding-left:16px;padding-right:16px}
+#ladder td:first-child{white-space:normal;min-width:190px}#ladder .m{width:min(300px,34vw)}#ladder .o .m{background:color-mix(in srgb,var(--ours) 24%,var(--surface))}#ladder .o .m b{background:var(--ours)}
+#sit th{white-space:normal;vertical-align:bottom}
+@media(max-width:720px){#sit td:first-child,#ladder td:first-child{min-width:120px}#sit th,#sit td{padding-left:6px;padding-right:6px}#sit th:first-child,#sit td:first-child{padding-left:0}#ladder .m{width:80px}.top{grid-template-columns:1fr}.hero{font-size:52px}}
 </style>
 </head>
 <body>
 <main>
 <h1>Do Muni’s arrival predictions meet the contract?</h1>
-<p class="sub">SFMTA’s contract with Cubic requires 90% of arrival predictions to be accurate. This page scores them, using predictions recorded every five minutes and the arrival times later archived by 511.org. It is an independent project, not an SFMTA or Cubic report.</p>
+<p class="sub">SFMTA’s contract with Cubic requires 90% of arrival predictions to be accurate. This page scores them, using predictions recorded every five minutes and the arrival times later archived by 511.org. It is an independent project, not an SFMTA or Cubic report. <span id="jump">You can also skip to <a href="#why">what goes wrong and what would help</a>.</span></p>
 <div class="bar"><label for="period">Period</label><select id="period"></select></div>
 <div class="top">
   <section class="card"><div class="lab">Predictions that were accurate</div><div class="hero" id="hero"></div><div id="verdict"></div><p class="lab" id="range" style="margin:10px 0 0"></p></section>
@@ -68,6 +75,41 @@ a{color:var(--series)}
 <div style="margin-bottom:8px"><label for="posRoute">Route</label> <select id="posRoute"></select></div><div id="position"></div>
 <h3 style="font-size:15px;margin:22px 0 2px">Split by how far ahead the prediction was, all routes</h3><p class="sub">Percent accurate. Stronger blue means less accurate. Read across a row to compare parts of the route for similar predictions.</p><div class="scroll"><table id="heat" class="heat"></table></div></section>
 <section class="card"><h2>Accuracy by route</h2><p class="sub">The contract sets no per-route requirement; the 90% mark is for comparison. Point to a route to see where it runs, or select a heading to sort.</p><div class="scroll"><table id="routes"></table></div></section>
+<div id="story">
+<div class="part" id="why"><h2>What goes wrong, and what would help</h2><p class="sub">A separate study of predictions from September 17 to November 30, 2026. The period menu above doesn’t change it.</p></div>
+<section class="card"><h2>How Cubic’s predictions seem to be made</h2><p class="sub">Cubic hasn’t published its method. These rules are worked out from its public predictions.</p>
+<div class="steps">
+<div><h3 style="margin-top:0">1. When will the bus leave?</h3><p>At its timetabled time. If the bus will reach the terminal too late for that, two minutes after it arrives.</p><p class="lab" id="s1"></p></div>
+<div><h3 style="margin-top:0">2. How long will the trip take?</h3><p>The time in a nearly fixed table for that trip. It barely changes from one day to the next, though real trips do.</p><p class="lab" id="s2"></p></div>
+<div><h3 style="margin-top:0">3. Where is the bus now?</h3><p>Once the bus is moving, tracking updates its position. The rest of the trip still comes from the same table, even if the bus is running slow.</p><p class="lab" id="s3"></p></div>
+</div>
+<p id="copy"></p></section>
+<section class="card"><h2>Where the predictions miss</h2>
+<p class="sub" id="whatif"></p>
+<div class="key"><span><i style="background:var(--series)"></i>Cubic</span><span><i style="background:var(--ours)"></i>Our model</span><span>Dashed line: 90%</span></div>
+<div class="scroll"><table id="sit"></table></div>
+<p class="lab" style="margin-top:8px">November 15–30. Turnaround is the time between the bus’s predicted arrival at the terminal and its next timetabled departure. The 0.2% of predictions with no known turnaround are left out.</p>
+<h3>Trips run longest past their predictions in mid-afternoon and around 7 pm</h3><p class="sub">Extra travel time compared with Cubic’s prediction, for buses already moving on weekdays, by the hour the prediction was made</p><div id="hours"></div><details><summary>Show hourly table</summary><div class="scroll"><table id="hourTable"></table></div></details></section>
+<section class="card"><h2>What would make them better</h2>
+<p class="sub">Share of the same predictions that meet the contract’s accuracy rule, November 15–30. The dashed line marks the required 90%.</p>
+<div class="scroll"><table id="ladder"></table></div>
+<p id="gain" style="margin-top:14px"></p>
+<h3>What we’d change first</h3>
+<ul>
+<li><b>Refresh the travel times</b> from recent trips, by route and hour. This is the simplest fix.</li>
+<li><b>Notice when a bus is running slow</b> and expect it to stay slow. Our model uses each bus’s last 15 minutes, the bus ahead and current speeds on the route.</li>
+<li><b>Predict the departure</b> from how that route and bus have been leaving, instead of assuming the timetable or two minutes.</li>
+<li><b>Show when a prediction is shaky.</b> With a turnaround under two minutes, Cubic’s prediction is close to a coin flip, but riders see it like any other.</li>
+</ul>
+<h3>What didn’t explain much</h3><p>Old location reports, particular vehicles and citywide traffic explained almost none of the error. Neither did weather, but the study had only 139 rainy hours, so that’s a weak test.</p>
+<details><summary>How sure is this?</summary><ul>
+<li>We had already looked at November 15–30 while building an earlier version of the model, so these results may flatter ours a little. December will be a clean test.</li>
+<li>Our model picks the minute most likely to fall inside the contract’s window, which allows more lateness than earliness. <span id="best"></span></li>
+<li>Some of 511.org’s arrival times for a route’s first few stops appear to be Cubic’s own predictions, not observations. That hides some departure errors, so we judge how a trip started by its sixth stop. It may also slightly raise Cubic’s scores across this page.</li>
+<li>The simple fix learns its travel times from September 17 to November 14 and shows arrivals slightly early, to suit the contract’s window.</li>
+</ul></details>
+<p style="margin:14px 0 0">Our model now <a href="https://github.com/jonahweissman/muni-tracker/tree/predictions">publishes its predictions every 30 minutes</a>, before the buses arrive, so anyone can check them.</p></section>
+</div>
 <section class="card"><h2>How this is scored</h2>
 <ul>
 <li>Requirements come from Appendix F, Table F-1 of SFMTA Contract 2019-01: general prediction accuracy (1.3) and overestimated predictions (1.6). <a href="https://sfgov.legistar.com/View.ashx?M=F&ID=8754223&GUID=6B83BEA8-4A3A-4704-A39F-F71CA43AFB8D">Read the public draft of the contract</a>.</li>
@@ -209,7 +251,44 @@ function draw(){
   $("horizons").innerHTML="<thead><tr><th>Prediction</th><th>Accurate</th><th>Too early</th><th>Too late</th><th>Allowed window</th></tr></thead><tbody>"+hs.map(r=>`<tr><td>${WINDOWS[r.key][0]}</td><td>${meter(r)}</td><td>${pct(r.early,r.matched)}</td><td>${pct(r.late,r.matched)}</td><td>${WINDOWS[r.key][1]}</td></tr>`).join("")+"</tbody>";
   drawRoutes();drawPos(ms);
 }
-$("period").onchange=draw;addEventListener("resize",()=>{drawDaily(ds);if(!$("posCard").hidden)drawPosition()});draw();
+const S=DATA.story;
+function drawHours(){
+  const el=$("hours"),W=Math.max(300,el.clientWidth),H=220,L=40,R=8,T=20,B=26,hs=S.hours,top=15,slot=(W-L-R)/hs.length,bw=Math.min(24,slot-2),y=v=>T+(top-v)/top*(H-T-B);
+  const name=h=>`${h%12||12} ${h<12?"am":"pm"}`;let s="";
+  for(let v=0;v<=top;v+=5)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v?"grid":"axis"})"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v?"+":""}${v}%</text>`;
+  const big=[...hs].sort((a,b)=>b[1]-a[1]).slice(0,2);
+  hs.forEach((d,i)=>{const[h,v]=d,x=L+slot*(i+.5)-bw/2,t=y(v),r=Math.min(4,y(0)-t,bw/2);
+    s+=`<path d="M${x} ${y(0)}V${t+r}q0 ${-r} ${r} ${-r}H${x+bw-r}q${r} 0 ${r} ${r}V${y(0)}Z" fill="var(--series)"/>`;
+    if(big.includes(d))s+=`<text class="v" x="${x+bw/2}" y="${t-6}" text-anchor="middle">+${Math.round(v)}%</text>`;
+    if(h%3===0)s+=`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle">${name(h)}</text>`;
+    s+=`<rect data-i="${i}" x="${L+slot*i}" y="${T}" width="${slot}" height="${H-T-B}" fill="transparent"/>`});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Extra travel time by hour: ${hs.map(([h,v])=>`${name(h)} ${v}%`).join(", ")}">${s}</svg>`;
+  el.firstChild.onpointermove=e=>{const i=e.target.dataset?.i,tip=$("tip");if(i===undefined){tip.style.display="none";return}const[h,v]=hs[i];
+    tip.textContent=`${name(h)} to ${name(h+1)}\nTrips took ${v}% longer than predicted`;tip.style.display="block";tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=e.clientY+14+"px"};
+  el.firstChild.onpointerleave=()=>$("tip").style.display="none";
+}
+function drawStory(){
+  const r=Math.round,f=v=>v.toFixed(1)+"%";
+  $("s1").textContent=`Matches ${S.rule_fit.toFixed(2)}% of ${compact(S.rule_n)} departure predictions for buses still on an earlier trip.`;
+  $("s2").textContent=`For the same trip, predicted travel time typically varies ${r(S.sd_pred)}% from day to day. Actual travel time varies ${r(S.sd_act)}%.`;
+  $("s3").textContent=`Buses at least five minutes late take ${r(S.late_slower[1])}% longer than predicted from there on. Other buses take ${r(S.late_slower[0])}% longer.`;
+  $("copy").textContent=`To check, we rebuilt Cubic’s predictions for November 15–30 from these rules, using only travel times seen before then. That was possible for ${r(S.copy_cover)}% of predictions, and ${r(S.copy_in60)}% of those copies were within a minute of Cubic’s number. Cubic’s own predictions for the same buses were that close to the actual arrival ${r(S.cubic_in60)}% of the time.`;
+  const[now,start,travel]=S.whatif.map(r);
+  $("whatif").textContent=`Two things go wrong about equally: when a trip gets going, and how long it takes. For trips that haven’t started, ${now}% of predictions further down the route are accurate. Knowing when the bus would reach its sixth stop would raise that to ${start}%. Knowing the travel time after that stop would raise it to ${travel}%.`;
+  const rows=[["moving","Already on its route"],["waiting","Waiting to start the trip"],["over5","On an earlier trip, 5 minutes or more to turn around"],["2to5","On an earlier trip, 2 to 5 minutes to turn around"],["under2","On an earlier trip, under 2 minutes to turn around"]];
+  const x=v=>(v-40)/60*100;
+  $("sit").innerHTML=`<thead><tr><th>Where the bus is</th><th>Cubic accurate</th><th>Ours accurate</th><th class="db"><span style="display:flex;justify-content:space-between"><span>40%</span><span>100%</span></span></th><th>Share of predictions</th><th>Share of Cubic’s misses</th></tr></thead><tbody>`+rows.map(([k,l])=>{const d=S.situations[k];
+    return`<tr><td>${l}</td><td>${r(d.cubic)}%</td><td>${r(d.ours)}%</td><td class="db"><svg height="20" aria-hidden="true"><line x1="0" x2="100%" y1="10" y2="10" stroke="var(--grid)"/><line x1="${x(90)}%" x2="${x(90)}%" y1="1" y2="19" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="${x(d.cubic)}%" x2="${x(d.ours)}%" y1="10" y2="10" stroke="var(--axis)" stroke-width="2"/><circle cx="${x(d.cubic)}%" cy="10" r="5" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/><circle cx="${x(d.ours)}%" cy="10" r="5" fill="var(--ours)" stroke="var(--surface)" stroke-width="2"/></svg></td><td>${r(d.pred)}%</td><td>${r(d.miss)}%</td></tr>`}).join("")+"</tbody>";
+  drawHours();
+  $("hourTable").innerHTML="<thead><tr><th>Hour</th><th>Extra travel time</th></tr></thead><tbody>"+S.hours.map(([h,v])=>`<tr><td>${h%12||12} ${h<12?"am":"pm"}</td><td>+${v}%</td></tr>`).join("")+"</tbody>";
+  const l=S.ladder,bar=v=>`<span class="m"><b style="width:${v}%"></b><u></u></span>${f(v)}`;
+  $("ladder").innerHTML="<thead><tr><th>Method</th><th>Accurate</th></tr></thead><tbody>"+[["Cubic today",l.cubic,""],["Cubic with travel times refreshed by route and hour",l.run,""],["Our model, using live conditions",l.ours,"o"]].map(([n,v,c])=>`<tr class="${c}"><td>${n}</td><td>${bar(v)}</td></tr>`).join("")+"</tbody>";
+  const g=S.gain;
+  $("gain").textContent=`Our model gained ${g.mean.toFixed(1)} points (95% interval ${g.lo.toFixed(1)} to ${g.hi.toFixed(1)}) and did better on ${g.better===g.days?`all ${g.days}`:`${g.better} of ${g.days}`} days. Its average error was ${r(S.mae[1])} seconds, against Cubic’s ${r(S.mae[0])}. It still falls short of 90%.`;
+  $("best").textContent=`Without that choice it scores ${f(l.best)}, still ahead of Cubic’s ${f(l.cubic)}.`;
+}
+if(S)drawStory();else{$("story").hidden=true;$("jump").hidden=true}
+$("period").onchange=draw;addEventListener("resize",()=>{drawDaily(ds);if(S)drawHours();if(!$("posCard").hidden)drawPosition()});draw();
 </script>
 </body>
 </html>

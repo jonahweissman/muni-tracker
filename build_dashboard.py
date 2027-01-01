@@ -40,9 +40,12 @@ def main() -> None:
                     for i, c in enumerate(["matched", "accurate", "early", "late"]):
                         cell[i] += int(r[c])
     maps = DOCS / "data" / "routes.json"
+    # One-off study of why predictions miss (research/story.py on the analysis branch).
+    story = DOCS / "data" / "story.json"
     data = {
         "land": json.loads((HERE / "coastline.json").read_text()),
         "maps": json.loads(maps.read_text()) if maps.exists() else {},
+        "story": json.loads(story.read_text()) if story.exists() else None,
         "posRoute": [[*k, *v] for k, v in sorted(by_route.items())],
         "posHorizon": [[*k, *v] for k, v in sorted(by_horizon.items())],
         "days": [[k, *v] for k, v in sorted(days.items())],
