@@ -156,3 +156,11 @@ Arrival moved to the first GPS fix within 100 m when that was 2+ min before the 
 
 ### Crowding is in the feed (checked Dec 31, 2026, 6:05 pm, one snapshot; research/check_crowding.py)
 511's vehicle positions carry `occupancy_status` for 626 of 628 vehicles; no percentages. Of the 474 on a trip: empty 223, many seats 167, few seats 66, standing room 18. The recorder has not been saving it, so past months have none unless 511's archive includes it (unchecked).
+
+### Round 3 confirmation: passed (run once, Nov 1-14, 954,904 predictions; confirm3.py)
+Version 2 + H1 + M1 + M3 + M4, trained Sep 17 - Oct 31, against version 2 and Cubic on the same predictions. Intervals are 95%, by day.
+- Mean error: Cubic 194.5 s, version 2 160.4, new 157.1. New minus version 2: -3.25 [-4.17, -2.32], better 13/14 days.
+- In the contract window, aimed: 77.7%, 83.3%, 84.0%. New minus version 2: +0.66 [+0.43, +0.90], better 13/14 days.
+- Moving buses 84.55 -> 85.21%; not started 82.54 -> 83.23%.
+- It expected 84.6% and got 84.0%. Its 5-95% range held 87.0% of arrivals (version 2: 87.4%), not the intended 90%: ranges are slightly too narrow.
+- Not shipped. The live model is still version 2. December remains the final test, for this model and for R2.
