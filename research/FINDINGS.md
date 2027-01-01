@@ -44,6 +44,15 @@ Inferred from the public feed; Cubic has not published its method.
 - Rebuilt from these rules for Nov 15-30 with tables from before then: 81% within a minute of Cubic's
   number (69% of predictions could be rebuilt). The rules themselves were found using all the data.
 
+## Accounting for the misses (why.py, Nov 15-30)
+Of 21.6 misses per 100 predictions, net: 2.4 (CI 1.7-3.0) go away with our plain best guess, i.e. information
+Cubic ignores; 2.9 (CI 2.4-3.3) go away by showing the minute most likely to fit the contract's window;
+16.3 remain. As shares: 11%, 13%, 76%. 63% of what remains is trips not yet started.
+What remains is mostly specific to each bus. Share of error variance in common with other buses in the same
+snapshot, after our model: moving buses 9% (same route and direction) and 2% (other routes); not-started
+trips 6% and under 1%. Before our model: 17% and 6%; 15% and 1%. So not widespread traffic or weather. Crowding, signals
+and driver behavior are untested guesses. 76% is an upper limit on the unforeseeable part.
+
 ## Context: other cities, the floor and the ceiling (peers.py)
 - MBTA (Boston) and WMATA (Washington) use the same windows: 0-3 min -60/+60 s, 3-6 -90/+120, 6-12
   -150/+210, 12-30 -240/+360. On it, Sep 18 - Nov 5: Muni 89.1% (stops 7+: 89.6%), Boston 85.4%.
