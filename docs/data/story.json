@@ -178,5 +178,88 @@
    "ours": 79.55,
    "ours_aimed": 89.35
   }
+ },
+ "why": {
+  "misses": 21.58,
+  "known": 2.4,
+  "odds": 2.85,
+  "left": 16.33,
+  "known_ci": [
+   1.67,
+   3.03
+  ],
+  "odds_ci": [
+   2.44,
+   3.33
+  ],
+  "left_not_started": 62.51,
+  "shared": {
+   "moving": {
+    "cubic": [
+     17.25,
+     6.45
+    ],
+    "ours": [
+     8.87,
+     1.59
+    ]
+   },
+   "not_started": {
+    "cubic": [
+     15.34,
+     1.38
+    ],
+    "ours": [
+     5.61,
+     0.36
+    ]
+   }
+  },
+  "factors": [
+   [
+    "How long that trip usually takes",
+    5.34
+   ],
+   [
+    "How close the prediction sticks to the timetable",
+    5.18
+   ],
+   [
+    "Buses bunching up",
+    2.77
+   ],
+   [
+    "Which part of the city the stop is in",
+    2.15
+   ],
+   [
+    "The bus’s previous trip running late",
+    1.62
+   ],
+   [
+    "The driver’s shift",
+    0.73
+   ],
+   [
+    "Traffic on the route in the last 30 minutes",
+    0.58
+   ],
+   [
+    "Citywide traffic",
+    0.21
+   ],
+   [
+    "The particular vehicle",
+    0.0
+   ],
+   [
+    "Old location reports",
+    0.0
+   ],
+   [
+    "Weather",
+    0.0
+   ]
+  ]
  }
 }

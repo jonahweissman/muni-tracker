@@ -56,31 +56,35 @@ h3{font-size:15px;margin:24px 0 2px}
 #sit td:first-child{white-space:normal;min-width:190px;width:30%}#sit .db{width:200px;min-width:180px;padding-left:16px;padding-right:16px}
 #ladder td:first-child{white-space:normal;min-width:190px}#ladder .m{width:min(300px,34vw)}#ladder .o .m{background:color-mix(in srgb,var(--ours) 24%,var(--surface))}#ladder .o .m b{background:var(--ours)}
 #sit th,#ladder th{white-space:normal;vertical-align:bottom}
+.split{display:flex;gap:2px;height:28px;margin:6px 0 14px}.split i{display:block}.split i:first-child{border-radius:4px 0 0 4px}.split i:last-child{border-radius:0 4px 4px 0}
+.wr{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--grid)}.wr .val{display:flex;align-items:center;gap:8px;align-self:start}.wr .val i{width:10px;height:10px;border-radius:3px;flex:none}.wr p{margin:2px 0 0}
+#factors td:first-child{white-space:normal}#factors .m u{display:none}#factors .m{background:none}
 .lede{font-size:18px;line-height:1.45;margin-bottom:12px;max-width:64ch}
 nav{display:flex;flex-wrap:wrap;gap:6px 20px}
 #ladder .n{text-align:right}#peers .m u{display:none}#peers td:first-child{width:22%}
-@media(max-width:720px){#sit td:first-child,#ladder td:first-child{min-width:120px}#sit th,#sit td{padding-left:6px;padding-right:6px}#sit th:first-child,#sit td:first-child{padding-left:0}#ladder .m,#peers .m{width:56px}#ladder th,#ladder td,#peers th,#peers td{padding-left:4px;padding-right:4px}#ladder th:first-child,#ladder td:first-child,#peers td:first-child,#peers th:first-child{padding-left:0}#peers td:last-child{white-space:normal}.top{grid-template-columns:1fr}.hero{font-size:52px}}
+@media(max-width:720px){#sit td:first-child,#ladder td:first-child{min-width:120px}#sit th,#sit td{padding-left:6px;padding-right:6px}#sit th:first-child,#sit td:first-child{padding-left:0}#ladder .m,#peers .m,#factors .m{width:56px}#ladder th,#ladder td,#peers th,#peers td{padding-left:4px;padding-right:4px}#ladder th:first-child,#ladder td:first-child,#peers td:first-child,#peers th:first-child{padding-left:0}#peers td:last-child{white-space:normal}.top{grid-template-columns:1fr}.hero{font-size:52px}}
 </style>
 </head>
 <body>
 <main>
 <h1>How good are Muni’s arrival predictions?</h1>
-<p class="lede">From August to November 2026 they missed the accuracy their contract requires, but they held up well against other cities. In our tests, a better method cut the misses by about a quarter.</p>
+<p class="lede">From August to November 2026 they missed the accuracy their contract requires. Most misses came from irregular buses, though a better method could have avoided about a quarter. They’re still about as accurate as Boston’s and Washington’s.</p>
 <p class="sub">SFMTA’s contract with Cubic requires 90% of arrival predictions to be accurate. We score them using predictions recorded every five minutes and the arrival times later archived by 511.org. This is an independent project, not an SFMTA or Cubic report.</p>
-<nav id="jump"><a href="#context">Is that bad?</a><a href="#why">What goes wrong</a><a href="#better">What would help</a><a href="#explore">Explore the scores</a></nav>
+<nav id="jump"><a href="#why">Why are they wrong?</a><a href="#how">What Cubic could do better</a><a href="#context">How Muni compares</a><a href="#explore">Explore the scores</a></nav>
 <div class="bar"><label for="period">Period</label><select id="period"></select></div>
 <div class="top">
   <section class="card"><div class="lab">Predictions that were accurate</div><div class="hero" id="hero"></div><div id="verdict"></div><p class="lab" id="range" style="margin:10px 0 0"></p></section>
   <section class="card tiles" id="tiles"></section>
 </div>
 <div id="story">
-<div id="context" class="part"><h2>Is that bad? It depends on the rule</h2><p class="sub">For most predictions, Muni’s contract is stricter than the rule two other cities use.</p></div>
-<section class="card" id="peerCard"><h2>On other cities’ rule, Muni holds up well</h2>
-<p class="sub">Boston and Washington score bus predictions up to 30 minutes ahead on a shared rule that’s mostly looser, except for buses under 3 minutes away. For a bus 16 to 20 minutes away, it allows 4 minutes early or 6 late. Muni’s contract allows 2 early or 4 late.</p>
-<div class="scroll"><table id="peers"></table></div>
-<p class="lab" id="peerNote" style="margin-top:8px"></p>
-<h3>Is 90% on the contract’s rule even possible?</h3><p id="ceiling"></p></section>
-<div class="part" id="why"><h2>What goes wrong, and what would help</h2><p class="sub">A separate study of predictions from September 17 to November 30, 2026. The period menus don’t change it.</p></div>
+<div class="part" id="why"><h2>Why are they wrong?</h2><p class="lede">Mostly because each bus is irregular in ways we couldn’t foresee from public data. About a quarter of the misses come from how Cubic makes its predictions.</p></div>
+<section class="card"><h2>Every 100 misses, accounted for</h2><p class="sub">Predictions that broke the contract’s rule, November 15–30, 2026. These are net counts: our model fixes more of Cubic’s misses than it adds.</p>
+<div id="whyBar"></div><div id="whyRows"></div>
+<h3>What’s behind the ones we couldn’t foresee?</h3><p id="shared"></p>
+<h3>How much does each factor explain?</h3><p class="sub">How much the average error shrinks when a prediction takes that factor into account. Factors overlap, so they don’t add up.</p>
+<div class="scroll"><table id="factors"></table></div>
+<p class="lab" style="margin-top:8px">November 1–14. The study had only 139 rainy hours, so it’s a weak test of weather. Drivers aren’t identified in the data, so we used their scheduled shifts.</p></section>
+<div class="part" id="how"><h2>What Cubic could do better</h2><p class="sub">This section and the one above come from a study of predictions from September 17 to November 30, 2026. The period menus don’t change them.</p></div>
 <section class="card"><h2>How Cubic’s predictions seem to be made</h2><p class="sub">Cubic hasn’t published its method. These rules are worked out from its public predictions.</p>
 <div class="steps">
 <div><h3 style="margin-top:0">1. When will the bus leave?</h3><p>At its timetabled time. If the bus will reach the terminal too late for that, two minutes after it arrives.</p><p class="lab" id="s1"></p></div>
@@ -105,7 +109,6 @@ nav{display:flex;flex-wrap:wrap;gap:6px 20px}
 <li><b>Predict the departure</b> from how that route and bus have been leaving, instead of assuming the timetable or two minutes.</li>
 <li><b>Show when a prediction is shaky.</b> With a turnaround under two minutes, Cubic’s prediction is close to a coin flip, but riders see it like any other.</li>
 </ul>
-<h3>What didn’t explain much</h3><p>Old location reports, particular vehicles and citywide traffic explained almost none of the error. Neither did weather, but the study had only 139 rainy hours, so that’s a weak test.</p>
 <details><summary>How sure is this?</summary><ul>
 <li>We had already looked at November 15–30 while building an earlier version of the model, so these results may flatter ours a little. December will be a clean test.</li>
 <li>Our model picks the minute most likely to fall inside the contract’s window, which allows more lateness than earliness. <span id="best"></span></li>
@@ -115,6 +118,12 @@ nav{display:flex;flex-wrap:wrap;gap:6px 20px}
 <li>The simple fix learns its travel times from September 17 to November 14 and shows arrivals slightly early, to suit the contract’s window.</li>
 </ul></details>
 <p style="margin:14px 0 0">Our model now <a href="https://github.com/jonahweissman/muni-tracker/tree/predictions">publishes its predictions every 30 minutes</a>, before the buses arrive, so anyone can check them.</p></section>
+<div id="context" class="part"><h2>How does Muni compare?</h2><p class="sub">For most predictions, Muni’s contract is stricter than the rule two other cities use.</p></div>
+<section class="card" id="peerCard"><h2>On other cities’ rule, Muni holds up well</h2>
+<p class="sub">Boston and Washington score bus predictions up to 30 minutes ahead on a shared rule that’s mostly looser, except for buses under 3 minutes away. For a bus 16 to 20 minutes away, it allows 4 minutes early or 6 late. Muni’s contract allows 2 early or 4 late.</p>
+<div class="scroll"><table id="peers"></table></div>
+<p class="lab" id="peerNote" style="margin-top:8px"></p>
+<h3>Is 90% on the contract’s rule even possible?</h3><p id="ceiling"></p></section>
 </div>
 <div class="part" id="explore"><h2>Explore the scores</h2><p class="sub">Everything here uses the contract’s rule.</p>
 <div class="bar" style="margin-top:12px"><label for="period2">Period</label><select id="period2"></select></div></div>
@@ -292,6 +301,15 @@ function drawStory(){
   $("copy").textContent=`To check, we rebuilt Cubic’s predictions for November 15–30 from these rules, using only travel times seen before then. That was possible for ${r(S.copy_cover)}% of predictions, and ${r(S.copy_in60)}% of those copies were within a minute of Cubic’s number. Cubic’s own predictions for the same buses were that close to the actual arrival ${r(S.cubic_in60)}% of the time.`;
   const[now,start,travel]=S.whatif.map(r),tight=S.situations.under2;
   $("whatif").textContent=`Two things go wrong about equally: when a trip gets going, and how long it takes. The worst case is a bus with almost no time to turn around before its next trip. Those are ${r(tight.pred)}% of predictions but ${r(tight.miss)}% of the misses.`;
+  const Y=S.why,sh=v=>r(100*v/Y.misses),a1=sh(Y.known),a2=sh(Y.odds),a3=100-a1-a2;
+  const parts=[[a1,"var(--ours)","Cubic’s method missed what the data could show","Its travel times don’t adjust when a bus is running slow. It also assumes buses leave on schedule, or two minutes after they arrive."],
+    [a2,"color-mix(in srgb,var(--ours) 50%,var(--surface))","Cubic didn’t play the odds","The contract forgives late buses more than early ones. Showing the minute most likely to pass avoids these misses, without knowing anything more about the bus."],
+    [a3,"var(--axis)","We couldn’t foresee it","Our model, which uses the public tracking and timetable data, still misses this many. Better data or a better model might catch some."]];
+  $("whyBar").innerHTML=`<div class="split" role="img" aria-label="${parts.map(q=>`${q[0]} of 100: ${q[2]}`).join("; ")}">${parts.map(q=>`<i style="flex:${q[0]};background:${q[1]}"></i>`).join("")}</div>`;
+  $("whyRows").innerHTML=parts.map(q=>`<div class="wr"><div class="val"><i style="background:${q[1]}"></i>${q[0]}</div><div><b>${q[2]}</b><p>${q[3]}</p></div></div>`).join("");
+  const mv=Y.shared.moving.ours;
+  $("shared").textContent=`Something particular to each bus. If widespread traffic or weather were to blame, nearby buses would be off together, and mostly they aren’t. For buses already moving, only about ${r(mv[0])}% of the leftover error is shared with other buses on the same route at that moment, and ${r(mv[1])}% with other routes. Likely causes are crowded stops, red lights and when a driver pulls out. The public data doesn’t show those, so we can’t say how much each one matters.`;
+  $("factors").innerHTML="<thead><tr><th>Factor</th><th>Error removed</th></tr></thead><tbody>"+Y.factors.map(([n,v])=>`<tr><td>${esc(n)}</td><td>${v<.3?"None detected":`<span class="m"><b style="width:${v/6*100}%"></b></span>${v.toFixed(1)}%`}</td></tr>`).join("")+"</tbody>";
   const rows=[["moving","Already on its route"],["waiting","Waiting to start the trip"],["over5","On an earlier trip, 5 minutes or more to turn around"],["2to5","On an earlier trip, 2 to 5 minutes to turn around"],["under2","On an earlier trip, under 2 minutes to turn around"]];
   const x=v=>(v-40)/60*100;
   $("sit").innerHTML=`<thead><tr><th>Where the bus is</th><th>Cubic accurate</th><th>Ours accurate</th><th class="db"><span style="display:flex;justify-content:space-between"><span>40%</span><span>100%</span></span></th><th>Share of predictions</th><th>Share of Cubic’s misses</th></tr></thead><tbody>`+rows.map(([k,l])=>{const d=S.situations[k];
