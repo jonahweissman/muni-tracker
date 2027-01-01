@@ -87,11 +87,15 @@ for i in range(0, len(pred), 150):
         FROM read_csv({pred[i:i+150]}, header=true, all_varchar=true)""")
 db.execute(f"COPY (SELECT * FROM pred ORDER BY poll_ts, trip_id, seq) TO '{out}/pred-{month}.parquet' (COMPRESSION zstd)")
 db.execute("""CREATE TABLE vp (poll_ts INT, trip_id VARCHAR, start_date VARCHAR, route_id VARCHAR, vehicle_id VARCHAR,
-    lat FLOAT, lon FLOAT, stop_id VARCHAR, seq SMALLINT, status TINYINT, vehicle_ts INT)""")
+    lat FLOAT, lon FLOAT, stop_id VARCHAR, seq SMALLINT, status TINYINT, vehicle_ts INT,
+    occupancy TINYINT, speed FLOAT, bearing SMALLINT)""")
+# occupancy is saved from 2027-01-01 02:15 UTC, speed and bearing from shortly after; older files read as null
+db.execute("CREATE TABLE vcols AS SELECT ''::VARCHAR AS occupancy_status, ''::VARCHAR AS speed, ''::VARCHAR AS bearing LIMIT 0")
 for i in range(0, len(vp), 500):
     db.execute(f"""INSERT INTO vp SELECT poll_ts, trip_id, start_date, route_id, vehicle_id,
-        nullif(lat,''), nullif(lon,''), stop_id, nullif(current_stop_sequence,''), nullif(current_status,''), nullif(vehicle_ts,'')
-        FROM read_csv({vp[i:i+500]}, header=true, all_varchar=true)""")
+        nullif(lat,''), nullif(lon,''), stop_id, nullif(current_stop_sequence,''), nullif(current_status,''), nullif(vehicle_ts,''),
+        nullif(occupancy_status,''), nullif(speed,''), nullif(bearing,'')
+        FROM (SELECT * FROM vcols UNION ALL BY NAME SELECT * FROM read_csv({vp[i:i+500]}, header=true, all_varchar=true, union_by_name=true))""")
 db.execute(f"COPY (SELECT * FROM vp ORDER BY vehicle_id, poll_ts) TO '{out}/vp-{month}.parquet' (COMPRESSION zstd)")
 for f in sorted(out.iterdir()):
     n = db.execute(f"SELECT count(*) FROM '{f}'").fetchone()[0]
