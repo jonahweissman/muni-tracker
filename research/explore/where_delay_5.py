@@ -1,0 +1,12 @@
+import duckdb,pandas as pd,numpy as np; D="/Users/jonah/code/muni-tracker/data/research/"; pd.set_option("display.width",230)
+db=duckdb.connect("an/d2.duckdb",read_only=True); db.execute("SET threads=3; SET memory_limit='3GB'; SET TimeZone='America/Los_Angeles'")
+q=lambda s:print(db.execute(s).df().round(3).to_string(),"\n")
+db.execute("""create temp table z as select d,ps,stop_id,o,veh,x,(x>=120)::int b,(x>=300)::int b5,hour(to_timestamp(o))//3 h,(dayofweek(strptime(d,'%Y%m%d')) in (0,6))::int wk from g where seq<ls""")
+db.execute("""create temp table y as select *,lag(b) over w pb,lag(o) over w po,lag(veh) over w pv from z window w as(partition by ps,stop_id order by o)""")
+# expected rate: same stop pair, time of day and weekend, from OTHER days
+print("next bus after a stalled bus vs that place+time's own rate on other days"); q("""with r as(select ps,stop_id,h,wk,d,sum(b) b,count(*) n from z group by all), t as(select ps,stop_id,h,wk,sum(b) b,sum(n) n from r group by all)
+ select pb,case when o-po<600 then '2-10 min' when o-po<1200 then '10-20' else '20-40' end gap,count(*) n,100*avg(y.b) actual,100*avg((t.b-r.b)/greatest(t.n-r.n,1)) expected from y join r using(ps,stop_id,h,wk,d) join t using(ps,stop_id,h,wk) where d>='20261001' and o-po between 120 and 2400 and pv<>veh and t.n-r.n>=30 group by 1,2 order by 1,2""")
+print("share of all mid-route 2+ min stalls that follow another bus's stall there within 40 min"); q("select avg((pb=1 and o-po<2400 and pv<>veh)::int) from y where b=1 and d>='20261001'")
+r=pd.read_parquet("an/d1.parquet"); db.register("r",r[(r.late==1)][["id","trip_id","d","veh","ns","seq","over"]])
+db.execute("create temp table m as select r.id,any_value(r.over) ov,sum(g.x) filter(g.seq=g.ls and g.x>=60) lastx,sum(g.x) filter(g.seq<g.ls and g.x>=120) big,max(g.x) filter(g.seq<g.ls) mx,count(*) filter(g.x>=20 and g.x<120 and g.seq<g.ls) mid,sum(g.x) filter(g.x<120 and g.seq<g.ls) small from r join g on g.trip_id=r.trip_id and g.d=r.d and g.veh=r.veh and g.seq>r.ns and g.seq<=r.seq group by 1")
+print("LATE MISSES (moving, 4+ stops) by what would have been enough to cause them"); q("""select case when coalesce(lastx,0)>=ov then 'a last-stop wait' when coalesce(big,0)>=ov then 'b one or more 2+ min stalls en route' when coalesce(small,0)>=ov then 'c many small delays' else 'd none of these' end t,count(*) n,count(*)/sum(count(*)) over() shr from m group by 1 order by 1""")

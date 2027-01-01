@@ -126,3 +126,11 @@ route and hour 79.9%; plus realistic departures 80.1%.
 - No driver IDs exist publicly; a run is a proxy and changes hands.
 - One autumn, no real rainy season. December is a clean prospective test once 511 publishes it.
 - Exploration scripts are kept as run; paths are absolute to data/research.
+
+## Where buses lose the time (exploratory, Sep 17 - Nov 14 only; explore/where_delay_*.py)
+Moving buses, predictions 4+ stops out, late misses of version 2 (Nov 1-14, 28,963 traced stop by stop). "Delay" is time over the usual for that stretch.
+- Enough on its own to cause the miss, assigned in this order: wait at the last stop 5%; 2+ minute stalls en route 36%; smaller delays 50%; none of these 9%.
+- Last stop: 53% of time in 2+ minute stalls is logged there. In 87% of the 5+ minute ones GPS had the bus within 100 m earlier, typically 10 min before the logged arrival. A recording problem. Last stops are 5% of these predictions and 9% of their misses.
+- En route: 0.8% of stop-to-stop hops stall 2+ min, holding 21% of delay. 10% of stop pairs hold 57% of stall time.
+- After a bus stalls 2+ min, the next bus there within 40 min stalls about 15% of the time, against 4-5% expected for that place and time on other days. Only 16% of stalls follow another.
+- Not covered: trips that have not started, which are most of the remaining misses.
