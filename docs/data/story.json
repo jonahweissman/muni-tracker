@@ -96,7 +96,8 @@
   "run": 80.11,
   "dep": 80.16,
   "best": 80.82,
-  "ours": 83.67
+  "ours": 83.67,
+  "timetable": 62.18
  },
  "gain": {
   "mean": 5.24,
@@ -153,5 +154,29 @@
    "n": 246040
   }
  },
- "n": 1074541
+ "n": 1074541,
+ "peers": {
+  "muni": 89.06,
+  "muni_stop7": 89.58,
+  "contract_under30": 78.8,
+  "boston": 85.38,
+  "washington": 89.8,
+  "washington_latest": 88.0,
+  "nov": {
+   "cubic": 90.08,
+   "ours": 92.6,
+   "cubic_actual": 91.67,
+   "ours_actual": 92.1
+  },
+  "gain": [
+   2.48,
+   2.06,
+   2.9
+  ],
+  "bench": {
+   "cubic": 82.06,
+   "ours": 79.55,
+   "ours_aimed": 89.35
+  }
+ }
 }
